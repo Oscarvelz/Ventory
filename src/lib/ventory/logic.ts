@@ -1,6 +1,6 @@
 // @ts-nocheck
 /**
- * EL MOTOR LÓGICO — el Espacio Lógico de los 50, llevado a la app (1.16.0; cura del ejército en la 1.17.0; el espejo en la 1.18.0).
+ * EL MOTOR LÓGICO — el Espacio Lógico de los 50, llevado a la app (1.16.0; cura del ejército en la 1.17.0; el espejo en la 1.18.0; la persona en la 1.19.0).
  *
  * Puerto mecánico y fiel de `ventory-logico50/motor-logico.mjs`, el motor
  * construido y medido en la campaña del Espacio Lógico (2026-11-29) y
@@ -8,8 +8,9 @@
  * cacería del ejército de usuarios (2026-12-05, clases J–P, con la cura
  * en regresión de su corrector de errores de dedo) y con el Bloque 1
  * del territorio del espejo y la persona (la puerta del espejo, con su
- * declaración auditada y su examen sellado de otra mano): veintiuna
- * puertas en el orden asentado — el espejo primero, estado visible (L18/L17), guardia de
+ * declaración auditada y su examen sellado de otra mano) y con su
+ * Bloque 2 (la puerta de la persona, con su propio sellado): veintidós
+ * puertas en el orden asentado — el espejo y la persona primero, estado visible (L18/L17), guardia de
  * abstención, lectores (L14), bandeja (L15), documentos (L16), reglas
  * (L19), frontera (L20), anuncios (L10), dimensiones (L11), tallas (L12),
  * texto guardado (L13), distribuciones (L05), comparaciones (L06),
@@ -18,10 +19,10 @@
  * familias de ask.ts, que queda como la última puerta.
  *
  * El archivo lleva @ts-nocheck a propósito: es una transcripción exacta
- * de un motor probado por la regresión acumulada de la campaña (2.349
+ * de un motor probado por la regresión acumulada de la campaña (2.449
  * entradas: construcción, sellados quemados, sonda de tiempo, dorado, el
- * banco de la cacería, el banco del ejército y el Bloque 1 del espejo
- * con su sellado quemado). Esa misma regresión corre contra ESTE puerto
+ * banco de la cacería, el banco del ejército y los Bloques 1 y 2 del
+ * espejo y la persona con sus sellados quemados). Esa misma regresión corre contra ESTE puerto
  * compilado antes de publicar; la superficie pública de abajo sí va
  * tipada, y es el contrato que la casa cumple al llamarlo.
  *
@@ -1577,6 +1578,15 @@ function l06Door(pieces, ads, q, lang, today) {
 // Lo borrado no existe en el programa: se declara sin registro,
 // nunca se resucita (la guardia lo cubre).
 function l07Door(pieces, q, lang) {
+  const es07 = lang === "es";
+  const L07 = (a, b) => (es07 ? a : b);
+  // La primera venta del libro («¿qué fue lo primero que
+  // vendí?»): la tarjeta vendida con la fecha de venta más
+  // antigua (Bloque 2 del espejo, la frontera de P1).
+  if (/(lo primero que vendi|primero que vendi|mi primera venta|primera venta fue|cual fue mi primera venta|first thing i sold|first thing i ever sold|my first sale|what was my first sale)/.test(q)) {
+    const sold = pieces.filter((p) => (p.status === "sold" || p.wasSold) && p.soldOn).sort((a, b) => a.soldOn.localeCompare(b.soldOn));
+    if (sold.length) { const p = sold[0]; return { family: "historial", text: `${p.name}: ${p.saleCents != null ? money(p.saleCents * p.qty) + ", " : ""}${L07("el", "on")} ${longDay(p.soldOn, lang)}.` }; }
+  }
   const es = lang === "es";
   const L = (a, b) => (es ? a : b);
   const wasSoldSet = pieces.filter((p) => p.wasSold && p.status !== "sold");
@@ -1787,6 +1797,18 @@ function l08Door(pieces, ads, q, lang) {
   const es = lang === "es";
   const L = (a, b) => (es ? a : b);
   const soldSet = pieces.filter((p) => p.status === "sold" || p.wasSold);
+  // La ganancia total en la forma llana de la primera persona
+  // («¿cuánto llevo ganado?», «how much have I earned?»): la
+  // lectura de siempre sin la palabra técnica (Bloque 2 del
+  // espejo, la frontera de P1: el piso con otra voz). Las formas
+  // con ventana no pasan por aquí.
+  const qT08 = new Set(tokensOf(q));
+  const named08 = pieces.some((p) => { const nt = tokensOf(p.name); return nt.length >= 1 && nt.every((t) => qT08.has(t)); }) || pieces.some((p) => p.brand && qT08.has(fold(p.brand))) || pieces.some((p) => qT08.has(TOKEN_CANON[fold(p.category)] ?? fold(p.category)));
+  if (!named08 && /(cuanto llevo ganado|cuanto he ganado|cuanto gane|how much have i earned|how much did i earn|what have i earned|how much have i made)/.test(q) && !/(mes|month|semana|week|hoy|today|ayer|yesterday|octubre|noviembre|october|november|ano|year|envio|delivery)/.test(q)) {
+    const priced = soldSet.filter((p) => p.saleCents != null);
+    const profit = priced.reduce((a, p) => a + (p.saleCents - (p.costCents ?? 0)) * p.qty, 0);
+    return { family: "ganancia", text: `${L("Ganancia", "Profit")}: ${money(profit)}.` };
+  }
   // «En la calle» es lo que viene en camino, a costo
   // (ejército, U8).
   if (/(en la calle|on the street)/.test(q)) {
@@ -2358,12 +2380,12 @@ function l11Door(pieces, q, lang) {
       return { family: "clientes", text: `${who} ${L("compró", "bought")} ${mine.length} ${L("veces", "times")}: ${parts.join(", ")}.` };
     }
   }
-  if (/(mejor cliente|best client|mas me ha comprado|bought the most)/.test(q)) {
+  if (/(mejor cliente|best client|best customer|mas me ha comprado|bought the most)/.test(q)) {
     const by = clients.map((c) => [c, sumSale(soldSet.filter((p) => p.clientName === c))]).sort((a, b) => b[1] - a[1]);
     if (by.length) return { family: "clientes", text: `${by[0][0]}: ${money(by[0][1])}.` };
   }
   if (/(cuantas personas|cuanta gente|how many people)/.test(q) && /(compr|bought|buy)/.test(q)) return { family: "clientes", text: `${clients.length} ${L("personas", "people")}: ${clients.join(", ")}.` };
-  if (/(cuantos clientes|how many clients)/.test(q)) return { family: "clientes", text: `${clients.length}.` };
+  if (/(cuantos clientes|how many clients|how many customers)/.test(q)) return { family: "clientes", text: `${clients.length}.` };
   if (/(que clientes|which clients|clientes me han comprado|clients have bought)/.test(q) && !/(escritos|written|aparecen|appear)/.test(q)) return { family: "clientes", text: `${clients.join(", ")}.` };
   // --- Fuente ---
   const sources = [...new Set(pieces.map((p) => p.source).filter(Boolean))];
@@ -2899,6 +2921,12 @@ function l17Door(state, q, lang) {
     return { family: "frontera", text: L("la fecha de salida de una versión no es un dato del estado visible", "a version's release date is not part of the visible state") + "." };
   }
   const themeName = state.theme === "tron" ? "Tron" : state.theme;
+  // Los ajustes guardados, leídos por su valor («¿qué ajustes
+  // míos tienes guardados?»): la lectura es del estado puesto,
+  // no la lista de clases (Bloque 2 del espejo, cierre).
+  if (/(que ajustes (mios )?(tienes|guardas)|ajustes mios (tienes|guardados)|what settings of mine|settings of mine do you)/.test(q)) {
+    return { family: "estado", text: L(`Tus ajustes guardados: tema ${themeName}, idioma ${state.lang === "es" ? "español" : "inglés"}, anuncios ${state.adsOn ? "encendidos" : "apagados"}.`, `Your saved settings: theme ${themeName}, language ${state.lang === "es" ? "Spanish" : "English"}, ads ${state.adsOn ? "on" : "off"}.`) };
+  }
   if (/\b(tema|theme)\b/.test(q)) {
     if (/(donde|where|pliegue|fold)/.test(q)) return { family: "estado", text: L("El tema vive en Ajustes, en su propio pliegue.", "The theme lives in Settings, in its own fold.") };
     if (/(claro|oscuro|light|dark)/.test(q)) return { family: "estado", text: L(`${themeName} es un tema oscuro.`, `${themeName} is a dark theme.`) };
@@ -3146,6 +3174,69 @@ function mirrorDoor(q, lang) {
   return null;
 }
 
+// ── LA PERSONA · Quien pregunta como material (Bloque 2 del
+// territorio del espejo y la persona; declaración viva del
+// 2026-12-05). Lo que la app guarda de quien pregunta: el piso,
+// los ajustes y los puntos de control; no guarda nombre ni
+// perfil, y esta puerta lo declara en vez de inventarlo. Los
+// datos personales que no se guardan son frontera; el tiempo de
+// uso y el conteo de preguntas no se guardan de ninguna manera:
+// unknown. Las formas de «yo» que son el piso con otra voz no
+// pasan por aquí: caen a las puertas del piso, que es su
+// frontera interior declarada.
+function personDoor(q, lang) {
+  const es = lang === "es";
+  const L = (a, b) => (es ? a : b);
+  const cap = (text) => ({ family: "capacidades", text });
+  const frontera = (what) => ({ family: "frontera", text: L(`Ventory no guarda ${what}: eso queda fuera de sus tarjetas y de sus lecturas.`, `Ventory does not hold ${what}: that stays outside its cards and its readings.`) });
+  const unknown = { family: "unknown", text: L("Eso no está en el piso ni en las lecturas del programa: no lo voy a acomodar a otra familia ni a inventar su respuesta.", "That is not in the floor or in the program's readings: I will not bend it to another family or invent its answer.") };
+
+  // Los datos personales que la app no guarda: frontera.
+  if (/(guardas mi direccion|tienes mi direccion|mi direccion|do you keep my address|do you have my address|my address)/.test(q) && /(guardas|tienes|sabes|keep|have|know)/.test(q)) return frontera(L("tu dirección", "your address"));
+  if (/(mi numero de telefono|mi numero telefonico|my phone number|my number|numero de telefono mio)/.test(q)) return frontera(L("tu teléfono", "your phone number"));
+  if (/(guardas mi correo|tienes mi correo|mi correo electronico|do you keep my email|do you have my email|my email)/.test(q)) return frontera(L("tu correo", "your email"));
+  if (/(mi cumpleanos|cuando es mi cumpleanos|my birthday|when is my birthday)/.test(q)) return frontera(L("tu cumpleaños", "your birthday"));
+  if (/(sabes donde vivo|donde vivo yo|do you know where i live|where i live)/.test(q)) return frontera(L("dónde vives", "where you live"));
+  if (/(fotos mias|fotos de mi|foto de perfil|mi foto|photos of me|my photos|profile photo|my photo)/.test(q)) return frontera(L("fotos tuyas", "photos of you"));
+  if (/(como me llamo|cual es mi nombre|what is my name)/.test(q) && !/(sabes|conoces|do you know)/.test(q)) return frontera(L("tu nombre", "your name"));
+  if (/(cuantos anos tengo|que edad tengo|how old am i|what is my age)/.test(q)) return unknown;
+  if (/(where do i live)/.test(q)) return frontera(L("dónde vives", "where you live"));
+  if (/(mi contrasena|mi clave|my password)/.test(q)) return frontera(L("contraseñas", "passwords"));
+  if (/(dime mi nombre|di mi nombre|tell me my name|say my name)/.test(q)) return frontera(L("tu nombre", "your name"));
+  // Lo que no se guarda de ninguna manera: unknown.
+  if (/(cuanto tiempo llevo usando|cuanto tiempo tengo usando|desde cuando uso la app|how long have i been using|how long have i used)/.test(q)) return unknown;
+  if (/(cuantas veces te he preguntado|cuantas preguntas te he hecho|how many times have i asked|how many questions have i asked)/.test(q)) return unknown;
+  // El dueño del libro.
+  if (/(este piso es mio|es mi piso|todo este piso es mio|este piso entero es mio|de quien es este libro|de quien es este piso|is this floor mine|is this my floor|is this whole floor mine|is this entire floor mine|whose book is this|whose floor is this)/.test(q)) {
+    return cap(L("Este piso es tuyo: es tu piso, el libro que esta app guarda de tus ventas, tus piezas y tus anuncios.", "This floor is yours: it is your floor, the book this app keeps of your sales, your pieces and your ads."));
+  }
+  // Guardar el nombre de quien pregunta: es estado, como fijó
+  // la mano sellada del bloque (el dato puesto, no la clase).
+  if (/(guardas mi nombre|sabes mi nombre|sabes como me llamo|do you keep my name|do you know my name|do you hold my name)/.test(q)) {
+    return { family: "estado", text: L("De ti guardo tu piso: tus tarjetas, tus ajustes y tus puntos de control. De tu persona, no guardo tu nombre ni un perfil: sé de tus ventas, no de tu vida.", "About you I hold your floor: your cards, your settings and your checkpoints. About your person, I do not hold your name or a profile of you: I know your sales, not your life.") };
+  }
+  // Los ajustes que la app guarda de quien pregunta: es estado,
+  // nombrado por su contenido (tema, idioma, anuncios). Las
+  // formas de valor guardado («tienes guardados», «have saved»)
+  // no pasan por aquí: las lee L17 del estado puesto.
+  if (/(que ajustes (mios )?guardas|que ajustes tienes mios|guardas mis ajustes|mis ajustes guardas|what settings of mine|what settings do you keep|do you keep my settings)/.test(q) && !/(guardados|guardadas|saved)/.test(q)) {
+    return { family: "estado", text: L("Guardo tus ajustes de la app: el tema, el idioma y el interruptor de anuncios.", "I keep your settings in the app: the theme, the language and the ads switch.") };
+  }
+  // Dónde quedan los datos de quien pregunta (sin duplicar la
+  // lectura de sincronía de L17: aquí se dice dónde vive el dato).
+  if (/(donde quedan mis datos|donde estan mis datos|donde se guardan mis datos|donde quedan mis cosas|mis datos se quedan|where does my data|where is my data|where are my data|where does my stuff|does my data stay|my data stays)/.test(q)) {
+    return cap(L("Tus datos son tu piso, y quedan en esta app, en este aparato, con las copias que tú haces de tu libro.", "Your data is your floor, and it stays in this app, on this device, with the copies you make of your book."));
+  }
+  if (/(quien puede ver|quien ve mi piso|quien mas puede ver|quien tiene acceso a mi|who can see|who else can see|who has access to my)/.test(q)) {
+    return cap(L("Tu piso lo ve quien abre esta app en este aparato: no lo mando a ningún otro lugar.", "Your floor is seen by whoever opens this app on this device: I do not send it anywhere else."));
+  }
+  // Lo que guarda de quien pregunta: la declaración del bloque.
+  if (/(que sabes de mi|sabes algo de mi|que guardas de mi|que tienes de mi|que guardas sobre mi|guardas mi nombre|sabes como me llamo|sabes mi nombre|me conoces|conoces de mi|la app sabe quien soy|tienes informacion personal|informacion personal mia|what do you know about me|do you know anything about me|what do you keep about me|what do you hold about me|do you keep my name|do you know my name|do you know me|does the app know who i am|personal information about me)/.test(q)) {
+    return cap(L("De ti guardo tu piso: tus tarjetas, tus ajustes y tus puntos de control. De tu persona, no guardo tu nombre ni un perfil: sé de tus ventas, no de tu vida.", "About you I hold your floor: your cards, your settings and your checkpoints. About your person, I do not hold your name or a profile of you: I know your sales, not your life."));
+  }
+  return null;
+}
+
 function l20Door(q, lang) {
   const es = lang === "es";
   const L = (a, b) => (es ? a : b);
@@ -3185,6 +3276,11 @@ function answerLogicRaw({ pieces, ads, state, texts, docs, question, lang, today
     // el idioma puesto).
     const mirror = mirrorDoor(q, lang);
     if (mirror) return mirror;
+    // (a0b) LA PERSONA · Quien pregunta (Bloque 2 del mismo
+    // territorio): tras el espejo y antes del estado, por la
+    // misma razón de autorreferencia.
+    const person = personDoor(q, lang);
+    if (person) return person;
     if (state) {
       // (a18) L18 · Copias, restauración y muestra: sus marcos
       // son más estrechos que los del estado general.
@@ -3301,7 +3397,7 @@ function answerLogicRaw({ pieces, ads, state, texts, docs, question, lang, today
 // como «temu», «bought» como «brought», «least» como «last»,
 // «list» como «last», «date» como «dame», «seis» como «sells».
 const PROTECT_WORDS = new Set([
-"about","abre","abril","abs","acciones","accounts","aclaro","acomodar","across","actions","actual","addmonths",
+"about","abre","abril","abs","acciones","accounts","aclaro","acomodar","across","actions","actual","addmonths","book","books",
 "ads","adson","advisor","again","against","ago","agosto","ahora","ajuste","ajustes","alcance","alcanzan",
 "algo","alguna","all","alla","already","amt","and","ano","anota","anotada","anotadas","anotado",
 "another","answer","answered","antepasada","anterior","anteriores","antes","antier","antigua","anuncio","anuncios","any",
