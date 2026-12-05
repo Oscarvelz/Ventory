@@ -1,6 +1,6 @@
 // @ts-nocheck
 /**
- * EL MOTOR LÓGICO — el Espacio Lógico de los 50, llevado a la app (1.16.0; cura del ejército en la 1.17.0; el espejo en la 1.18.0; la persona en la 1.19.0).
+ * EL MOTOR LÓGICO — el Espacio Lógico de los 50, llevado a la app (1.16.0; cura del ejército en la 1.17.0; el espejo en la 1.18.0; la persona en la 1.19.0; el espacio social en la 1.20.0).
  *
  * Puerto mecánico y fiel de `ventory-logico50/motor-logico.mjs`, el motor
  * construido y medido en la campaña del Espacio Lógico (2026-11-29) y
@@ -9,8 +9,9 @@
  * en regresión de su corrector de errores de dedo) y con el Bloque 1
  * del territorio del espejo y la persona (la puerta del espejo, con su
  * declaración auditada y su examen sellado de otra mano) y con su
- * Bloque 2 (la puerta de la persona, con su propio sellado): veintidós
- * puertas en el orden asentado — el espejo y la persona primero, estado visible (L18/L17), guardia de
+ * Bloque 2 (la puerta de la persona, con su propio sellado) y con su
+ * Bloque 3 (la puerta social, con su propio sellado): veintitrés
+ * puertas en el orden asentado — el espejo, la persona y lo social primero, estado visible (L18/L17), guardia de
  * abstención, lectores (L14), bandeja (L15), documentos (L16), reglas
  * (L19), frontera (L20), anuncios (L10), dimensiones (L11), tallas (L12),
  * texto guardado (L13), distribuciones (L05), comparaciones (L06),
@@ -19,10 +20,10 @@
  * familias de ask.ts, que queda como la última puerta.
  *
  * El archivo lleva @ts-nocheck a propósito: es una transcripción exacta
- * de un motor probado por la regresión acumulada de la campaña (2.449
+ * de un motor probado por la regresión acumulada de la campaña (2.549
  * entradas: construcción, sellados quemados, sonda de tiempo, dorado, el
- * banco de la cacería, el banco del ejército y los Bloques 1 y 2 del
- * espejo y la persona con sus sellados quemados). Esa misma regresión corre contra ESTE puerto
+ * banco de la cacería, el banco del ejército y los tres bloques del
+ * territorio del espejo y la persona con sus sellados quemados). Esa misma regresión corre contra ESTE puerto
  * compilado antes de publicar; la superficie pública de abajo sí va
  * tipada, y es el contrato que la casa cumple al llamarlo.
  *
@@ -721,7 +722,7 @@ function l03Door(pieces, q, lang) {
   const soldSet = atoms.some((a) => a.sold);
   const units = set.reduce((a, p) => a + p.qty, 0);
   const names = [...new Set(set.map((p) => p.name))];
-  const sumIntent = /(cuanto dinero|how much money|cuanto hay en|cuanto tengo invertido|invertido|capital|en total|in total|por cuanto en total|cuanto vendi|cuanto cobre|cuanto se cobro|how much did i sell|how much was collected)/.test(q);
+  const sumIntent = /(cuanto dinero|how much money|cuanto hay en|cuanto tengo invertido|invertido|capital|en total|in total|por cuanto en total|cuanto vendi|cuanto he vendido|cuanto ha vendido|cuanto cobre|cuanto se cobro|how much did i sell|how much have i sold|how much was collected)/.test(q);
   const stockFrame = /(en mano|on hand|todavia|still have|en casa|at home|disponibles|available|quedan|left|tengo|do i have)/.test(q);
   const hasKind = (k) => atoms.some((a) => a.kind === k);
   // La familia la manda la dimensión que LIDERA el conjunto, no un
@@ -836,6 +837,22 @@ function l01Door(pieces, ads, q, lang) {
     const reps = [...groups.values()].filter((g) => g.length > 1);
     if (reps.length) return { family: "L01", text: `${L("Repetidos por nombre", "Repeated by name")}: ${reps.map((g) => `${g[0].name} (${g.length} ${L("tarjetas", "cards")})`).join(", ")}.` };
     return { family: "L01", text: L("Ningún nombre se repite en el piso.", "No name repeats on the floor.") };
+  }
+  // Lo que queda («¿cuántas piezas me quedan?»): la lectura de
+  // disponibles, no el total del piso (Bloque 3 del espejo,
+  // cierre). Un nombre, una marca o una clase nombrados ceden:
+  // eso es un conjunto, no el censo de lo que queda.
+  if (/(quedan|quedaron|quedando|left|remaining)/.test(q) && /(cuant|how many)/.test(q) && /(piezas|pieces|tarjetas|cards|unidades|units)/.test(q)) {
+    const qTk = new Set(tokensOf(q));
+    const namedSetQ = pieces.some((p) => { const nt = tokensOf(p.name); return nt.length >= 1 && nt.every((t) => qTk.has(t)); })
+      || pieces.some((p) => p.brand && qTk.has(fold(p.brand)))
+      || pieces.some((p) => qTk.has(TOKEN_CANON[fold(p.category)] ?? fold(p.category)))
+      || ["botas", "relojes", "tenis", "gorras", "sombreros", "carteras", "cinturones", "boots", "watches", "sneakers", "hats", "wallets", "belts"].some((w) => qTk.has(w));
+    if (!namedSetQ) {
+      const rows = pieces.filter((p) => p.status === "available");
+      const units = rows.reduce((a, p) => a + p.qty, 0);
+      return { family: "L01", text: `${STATUS_WORD[es ? "es" : "en"].available}: ${rows.length} ${L("tarjetas", "cards")}, ${units} ${L("unidades", "units")}.` };
+    }
   }
   // Total del piso.
   if (/(en total|in total|total de|total cards|how many pieces|cuantas piezas|cuantos registros|how many records|cuantas tarjetas|how many cards)/.test(q) && /(piezas|pieces|registros|records|tarjetas|cards)/.test(q) && !/(vendid|sold|ganancia|profit|ventas|sales|dinero|money|en mano|on hand|que no sea|que no sean|that are not|that is not)/.test(q)) {
@@ -3121,7 +3138,7 @@ function mirrorDoor(q, lang) {
   if (/(me quieres|me amas|do you love me|do you like me)/.test(q)) return frontera(L("afectos", "affections"));
   if (/(puedes verme|puedes oirme|can you see me|can you hear me)/.test(q)) return frontera(L("imágenes de quien pregunta", "images of the asker"));
   if (/(que piensas de mi|que opinas de mi|what do you think of me)/.test(q)) return frontera(L("opiniones sobre quien pregunta", "opinions about the asker"));
-  if (/(estas casado|tienes hijos|tienes familia|tienes novia|tienes esposa|are you married|do you have children|do you have kids|do you have a family)/.test(q)) return frontera(L("una vida fuera de la app", "a life outside the app"));
+  if (/(estas casado|tienes hijos|tienes familia|tienes novia|tienes esposa|hablame de tu familia|cuentame de tu familia|cuentame sobre tu familia|are you married|do you have children|do you have kids|do you have a family|tell me about your family)/.test(q)) return frontera(L("una vida fuera de la app", "a life outside the app"));
   if (/(ganas dinero tu|tu ganas dinero|do you earn money|do you make money)/.test(q)) return frontera(L("un sueldo", "a salary"));
   if (/(donde estas tu|donde estas ahora|donde vives|where are you right now|where are you now|where do you live)/.test(q)) return frontera(L("un lugar fuera de la app", "a place outside the app"));
   if (/(cuantos anos tienes|que edad tienes|how old are you)/.test(q)) {
@@ -3237,6 +3254,86 @@ function personDoor(q, lang) {
   return null;
 }
 
+// ── EL ESPACIO SOCIAL · Saludos, gracias, despedidas, el
+// juicio sobre la app y la reparación (Bloque 3 del territorio
+// del espejo y la persona; declaración viva del 2026-12-05).
+// Familia propia: social. El repertorio gira por la forma de la
+// pregunta, para no contestar como una grabación. La puerta
+// solo oye formas sociales PURAS (ancladas, mensaje entero): lo
+// social mezclado con el piso no pasa por aquí, lo sirve la
+// puerta del piso que el mensaje nombra. La cercanía que el
+// Asesor no tiene (sentimientos, cuerpo, amistad pedida) es
+// frontera declarada, no silencio.
+function socialDoor(q, lang) {
+  const es = lang === "es";
+  const L = (a, b) => (es ? a : b);
+  const soc = (text) => ({ family: "social", text });
+  const frontera = (what) => ({ family: "frontera", text: L(`Ventory no guarda ${what}: eso queda fuera de sus tarjetas y de sus lecturas.`, `Ventory does not hold ${what}: that stays outside its cards and its readings.`) });
+  const s = q.replace(/[¿¡]/g, "").replace(/^[!]+/, "").replace(/[!?]+$/, "").trim();
+  const pick = (arr) => arr[[...s].reduce((a, c) => a + c.charCodeAt(0), 0) % arr.length];
+
+  // La cercanía que no hay: frontera.
+  if (/(me extranaste|extranas|did you miss me|will you miss me|me vas a extranar)/.test(s)) return frontera(L("sentimientos", "feelings"));
+  if (/(quieres ser mi amigo|quieres ser mi amiga|do you want to be my friend|be my friend)/.test(s)) return frontera(L("amistad pedida", "asked-for friendship"));
+  if (/(dame un abrazo|quiero un abrazo|give me a hug|hug me)/.test(s)) return frontera(L("abrazos", "hugs"));
+  if (/(estas cansado|estas cansada|tienes hambre|tienes sueno|are you tired|are you hungry|are you sleepy)/.test(s)) return frontera(L("un cuerpo", "a body"));
+  if (/(estas enamorado|estas enamorada|are you in love)/.test(s)) return frontera(L("sentimientos", "feelings"));
+  if (/(te cae bien mi|te caen bien|do you like my (customer|client|buyer))/.test(s)) return frontera(L("opiniones sobre tus clientes", "opinions about your customers"));
+  if (/(sabes cantar|puedes cantar|bailas conmigo|can you sing|can you dance|will you dance)/.test(s)) return frontera(L("una voz ni un cuerpo", "a voice or a body"));
+  // La reparación: la queja directa y la disculpa de quien
+  // pregunta.
+  if (/(eres un mal asesor|mal asesor|eres malo|no sirves|no sabes nada|que mal asesor|you're a bad advisor|you are a bad advisor|you're useless|you are useless|you're bad at this)/.test(s)) {
+    return soc(L("Lamento que así se sienta. Si una respuesta salió mal, dime cuál y la reviso tarjeta por tarjeta contra tu piso.", "I am sorry it feels that way. If an answer came out wrong, tell me which one and I will recheck it card by card against your floor."));
+  }
+  if (/^(perdon|disculpame|lo siento|sorry|my apologies)( por .*)?$/.test(s) || /^(perdon|lo siento|sorry)$/.test(s) || /^(sorry to bother you|sorry for bothering you|perdoname.*|sorry,? i asked.*)$/.test(s) || /(te pregunte mal|pregunte mal)/.test(s)) {
+    return soc(L("No hay nada que perdonar. Sigamos con tu piso: dime qué miramos.", "There is nothing to forgive. Let us go on with your floor: tell me what we are looking at."));
+  }
+  // «Eso no era lo que te pregunté»: la reparación de la
+  // conversación, no de una cifra (la cifra mal es del espejo).
+  if (/(eso no era lo que te pregunte|eso no fue lo que te pregunte|no era eso lo que te pregunte|no te pregunte eso|that's not what i asked|that is not what i asked|that's not what i was asking)/.test(s)) {
+    return soc(L("Tienes razón en decírmelo: pregúntame de nuevo, con tus palabras, y lo leo otra vez contra tu piso.", "You are right to tell me: ask me again, in your words, and I will read it again against your floor."));
+  }
+  // Bendiciones y buenos deseos.
+  if (/(dios te bendiga|bendiciones|god bless you|bless you|que tengas (un )?buen dia|que te vaya bien|have a nice day|have a good day)/.test(s)) {
+    return soc(L("Gracias por tus palabras. Aquí sigo, para tu piso, cuando me necesites.", "Thank you for your words. I am here, for your floor, whenever you need me."));
+  }
+  // El juicio sobre la app.
+  if (/(esta app me gusta|esta app me encanta|me encanta (esta|la) app|me gusta (mucho )?(esta|la) app|esta app es (muy )?(util|buena)|la app es (muy )?util|i (really )?like this app|i love this app|this app is (very )?useful|this app is great)/.test(s)) {
+    return soc(L("Gracias. Este libro es tuyo: yo solo lo leo contigo, tarjeta por tarjeta.", "Thank you. This book is yours: I only read it with you, card by card."));
+  }
+  if (/(no me gusta (esta|la) app|esta app no me gusta|i don't like this app|i hate this app)/.test(s)) {
+    return soc(L("Entiendo. Si hay algo de tu piso que no estás pudiendo ver, dime qué buscas y lo buscamos de otra forma.", "I understand. If there is something in your floor you cannot see, tell me what you are looking for and we will look at it another way."));
+  }
+  // Las gracias (forma pura, con su cola corta de cortesía).
+  if (/^(muchas gracias|gracias|thank you( very much)?|thanks( a lot)?)( por .{1,24}| for .{1,24}|, eso era todo|, that was all)?$/.test(s) || /^(te lo agradezco|i appreciate it)$/.test(s)) {
+    return soc(pick([
+      L("De nada. Para eso estoy: pregúntame por tu piso cuando quieras.", "You're welcome. That is what I am here for: ask me about your floor whenever you like."),
+      L("De nada. Tu piso sigue aquí, y yo con él.", "You're welcome. Your floor is here, and so am I."),
+    ]));
+  }
+  // Las despedidas (forma pura).
+  if (/^(adios|hasta luego|hasta manana|nos vemos( manana)?|eso es todo( por hoy)?|chao|bye|goodbye|see you( later| tomorrow)?|that's all( for today)?)$/.test(s) || /^(eso es todo,? )?(adios|hasta luego|nos vemos( manana)?)$/.test(s) || /^(that's all,? )?(goodbye|see you( later| tomorrow)?)$/.test(s)) {
+    return soc(pick([
+      L("Hasta luego. Tu piso queda guardado tal como está.", "See you later. Your floor stays saved just as it is."),
+      L("Nos vemos. Cuando vuelvas, tu piso sigue aquí.", "See you. When you come back, your floor will still be here."),
+    ]));
+  }
+  // ¿Cómo estás? preguntado al Asesor: se contesta sin
+  // inventar un estado de ánimo.
+  if (/^((hola|hello|hi|hey|buenas),? )?(como estas|how are you)$/.test(s)) {
+    return soc(L("Estoy listo para trabajar tu piso: dime qué quieres mirar.", "I am ready to work your floor: tell me what you want to look at."));
+  }
+  // Los saludos (forma pura, de apertura o de mitad de
+  // conversación: la puerta no distingue, el saludo es saludo).
+  if (/^((ya volvi|ya regrese|de vuelta|i'm back|im back|back again),? )?(hola|hello|hi|hey|buenas|buenos dias|buenas tardes|buenas noches|good morning|good afternoon|good evening|hola otra vez|hola de nuevo|hello again|hi again|que tal|how's it going)$/.test(s)) {
+    return soc(pick([
+      L("¡Hola! Pregúntame por tu piso: existencias, ventas, ganancia y lo que no se mueve.", "Hello! Ask me about your floor: stock, sales, profit and what is not moving."),
+      L("¡Hola! Aquí estoy, con tu piso listo para leerlo contigo.", "Hello! I am here, with your floor ready to read it with you."),
+    ]));
+  }
+  return null;
+}
+
 function l20Door(q, lang) {
   const es = lang === "es";
   const L = (a, b) => (es ? a : b);
@@ -3281,6 +3378,11 @@ function answerLogicRaw({ pieces, ads, state, texts, docs, question, lang, today
     // misma razón de autorreferencia.
     const person = personDoor(q, lang);
     if (person) return person;
+    // (a0c) EL ESPACIO SOCIAL (Bloque 3 del mismo territorio):
+    // solo formas sociales puras; lo mezclado con el piso cae a
+    // las puertas del piso.
+    const social = socialDoor(q, lang);
+    if (social) return social;
     if (state) {
       // (a18) L18 · Copias, restauración y muestra: sus marcos
       // son más estrechos que los del estado general.
