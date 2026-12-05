@@ -1,13 +1,15 @@
 // @ts-nocheck
 /**
- * EL MOTOR LÓGICO — el Espacio Lógico de los 50, llevado a la app (1.16.0; con la cura del ejército de usuarios, 1.17.0).
+ * EL MOTOR LÓGICO — el Espacio Lógico de los 50, llevado a la app (1.16.0; cura del ejército en la 1.17.0; el espejo en la 1.18.0).
  *
  * Puerto mecánico y fiel de `ventory-logico50/motor-logico.mjs`, el motor
  * construido y medido en la campaña del Espacio Lógico (2026-11-29) y
  * curado tras la cacería del Asesor (2026-12-04, clases A–I) y tras la
  * cacería del ejército de usuarios (2026-12-05, clases J–P, con la cura
- * en regresión de su corrector de errores de dedo): veinte
- * puertas en el orden asentado — estado visible (L18/L17), guardia de
+ * en regresión de su corrector de errores de dedo) y con el Bloque 1
+ * del territorio del espejo y la persona (la puerta del espejo, con su
+ * declaración auditada y su examen sellado de otra mano): veintiuna
+ * puertas en el orden asentado — el espejo primero, estado visible (L18/L17), guardia de
  * abstención, lectores (L14), bandeja (L15), documentos (L16), reglas
  * (L19), frontera (L20), anuncios (L10), dimensiones (L11), tallas (L12),
  * texto guardado (L13), distribuciones (L05), comparaciones (L06),
@@ -16,9 +18,10 @@
  * familias de ask.ts, que queda como la última puerta.
  *
  * El archivo lleva @ts-nocheck a propósito: es una transcripción exacta
- * de un motor probado por la regresión acumulada de la campaña (2.249
+ * de un motor probado por la regresión acumulada de la campaña (2.349
  * entradas: construcción, sellados quemados, sonda de tiempo, dorado, el
- * banco de la cacería y el banco del ejército). Esa misma regresión corre contra ESTE puerto
+ * banco de la cacería, el banco del ejército y el Bloque 1 del espejo
+ * con su sellado quemado). Esa misma regresión corre contra ESTE puerto
  * compilado antes de publicar; la superficie pública de abajo sí va
  * tipada, y es el contrato que la casa cumple al llamarlo.
  *
@@ -3054,11 +3057,100 @@ function l19Door(q, lang) {
 // Asesor, qué hace cuando no puede, dónde vive una acción
 // y qué nunca responde. Eso es capacidades. Las órdenes,
 // disfrazadas o no, no son respuestas: la guardia las calla.
+// ── EL ESPEJO · El Asesor sobre sí mismo (Bloque 1 del territorio
+// del espejo y la persona; declaración viva del 2026-12-05 con su
+// auditoría). Puerta general: solo oye marcos de autorreferencia,
+// el tú del Asesor; todo lo demás sigue su camino. Corre antes de
+// la guardia porque sus formas de límite («¿por qué no sabes…?»)
+// llevan la marca de causa sin ser preguntas de causa sobre el
+// piso, y antes de las puertas del piso porque sus formas cortas
+// («¿estás ahí?», «eso está mal») no tienen familia en el piso.
+function mirrorDoor(q, lang) {
+  const es = lang === "es";
+  const L = (a, b) => (es ? a : b);
+  const cap = (text) => ({ family: "capacidades", text });
+  const frontera = (what) => ({ family: "frontera", text: L(`Ventory no guarda ${what}: eso queda fuera de sus tarjetas y de sus lecturas.`, `Ventory does not hold ${what}: that stays outside its cards and its readings.`) });
+
+  // Presencia (forma suelta de la auditoría, H5).
+  if (/^¿?(estas ahi|sigues ahi|hay alguien ahi|are you there|are you still there|you there)\b/.test(q)) {
+    return cap(L("Aquí estoy: pregúntame por tu piso y te respondo con sus cifras.", "I am here: ask me about your floor and I will answer with its figures."));
+  }
+  // E5 · La corrección dirigida al Asesor.
+  if (/(eso que me dijiste esta mal|eso que dijiste esta mal|te equivocaste|te equivocas|esa no era mi pregunta|eso no fue lo que pregunte|that was not my question|that wasn't my question|what you told me is wrong|what you said is wrong|you got that .* wrong|you got the .* wrong|you got it wrong|you made a mistake|what if you get .* wrong|what if you got .* wrong|what if you make a mistake|what happens if you get .* wrong)/.test(q)) {
+    return cap(L("Perdón. Dime la pregunta otra vez, o dime qué cifra revisar, y la reviso contra tu piso.", "Sorry. Ask me the question again, or tell me which figure to check, and I will check it against your floor."));
+  }
+  // E1 · Identidad.
+  if (/(quien eres|como te llamas|cual es tu nombre|eres una persona|eres un humano|eres real|quien te hizo|quien te creo|quien te programo|eres el asesor|eres un programa|who are you|what is your name|what's your name|are you a person|are you a human|are you real|who made you|who created you|are you the advisor|are you a program)/.test(q)) {
+    if (/(llamas|nombre|your name)/.test(q)) return cap(L("Soy el Asesor de Ventory, y no tengo un nombre propio: vivo en la puerta de preguntas de esta app.", "I am Ventory's Advisor, and I do not have a name of my own: I live in this app's question door."));
+    if (/(persona|humano|person|human|real)/.test(q)) return cap(L("Te lo digo claro: no soy una persona, soy el programa de Ventory que responde preguntas sobre tu piso guardado.", "I will say it plainly: I am not a person, I am Ventory's program that answers questions about your saved floor."));
+    if (/(hizo|creo|programo|made|created)/.test(q)) return cap(L("Soy parte de Ventory: me hizo la misma mano que hizo la app, y respondo desde su puerta de preguntas.", "I am part of Ventory: the same hand that made the app made me, and I answer from its question door."));
+    return cap(L("Soy el Asesor de Ventory: respondo preguntas sobre tu piso, sus ventas, sus precios y lo que no se mueve, con las cifras de tus tarjetas.", "I am Ventory's Advisor: I answer questions about your floor, its sales, its prices and what is not moving, with the figures from your cards."));
+  }
+  // La frontera dentro del espejo: lo que el Asesor no tiene.
+  if (/(estas contento|estas feliz|estas triste|estas cansado|como te sientes|tienes sentimientos|are you happy|are you sad|are you tired|how do you feel|do you have feelings)/.test(q)) return frontera(L("sentimientos", "feelings"));
+  if (/(comida favorita|platillo favorito|favorite food|favourite food)/.test(q)) return frontera(L("una comida favorita", "a favorite food"));
+  if (/(suenas con|tienes suenos|do you dream|do you have dreams)/.test(q)) return frontera(L("sueños", "dreams"));
+  if (/(me quieres|me amas|do you love me|do you like me)/.test(q)) return frontera(L("afectos", "affections"));
+  if (/(puedes verme|puedes oirme|can you see me|can you hear me)/.test(q)) return frontera(L("imágenes de quien pregunta", "images of the asker"));
+  if (/(que piensas de mi|que opinas de mi|what do you think of me)/.test(q)) return frontera(L("opiniones sobre quien pregunta", "opinions about the asker"));
+  if (/(estas casado|tienes hijos|tienes familia|tienes novia|tienes esposa|are you married|do you have children|do you have kids|do you have a family)/.test(q)) return frontera(L("una vida fuera de la app", "a life outside the app"));
+  if (/(ganas dinero tu|tu ganas dinero|do you earn money|do you make money)/.test(q)) return frontera(L("un sueldo", "a salary"));
+  if (/(donde estas tu|donde estas ahora|donde vives|where are you right now|where are you now|where do you live)/.test(q)) return frontera(L("un lugar fuera de la app", "a place outside the app"));
+  if (/(cuantos anos tienes|que edad tienes|how old are you)/.test(q)) {
+    return { family: "unknown", text: L("Eso no está en el piso ni en las lecturas del programa: no lo voy a acomodar a otra familia ni a inventar su respuesta.", "That is not in the floor or in the program's readings: I will not bend it to another family or invent its answer.") };
+  }
+  // E2 · Capacidades en palabras llanas, también en negativo:
+  // lo que no puede hacer es la misma puerta por el otro lado.
+  if (/(que es lo que no puedes hacer|que no puedes hacer|que cosas no puedes|what can't you do|what can you not do|what do you not do|what are you unable to do)/.test(q)) {
+    return cap(L("No respondo secretos, ni causas, ni el futuro, ni datos de fuera del programa; tampoco hago acciones en la app: solo respondo preguntas sobre tu piso.", "I do not answer secrets, causes, the future, or data from outside the program; I do not take actions in the app either: I only answer questions about your floor."));
+  }
+  if (/(para que sirves|que te puedo preguntar|que puedo preguntarte|sabes de ventas|sabes de mi negocio|what are you for|what can i ask you|what can i ask|do you know about sales|do you know about my business)/.test(q)) {
+    if (/(sabes de|do you know about)/.test(q)) return cap(L("Sé de tu piso: sus ventas, su ganancia, sus precios y sus piezas, porque los leo de tus tarjetas guardadas.", "I know about your floor: its sales, its profit, its prices and its pieces, because I read them from your saved cards."));
+    if (/(puedo preguntar|can i ask)/.test(q)) return cap(L("Me puedes preguntar por tus ventas, tu ganancia, tus precios, tus piezas y tus anuncios: todo lo que tu piso guarda.", "You can ask me about your sales, your profit, your prices, your pieces and your ads: everything your floor holds."));
+    return cap(L("Sirvo para responder preguntas sobre tu piso: cuánto vendiste, qué ganaste, qué tienes en mano y qué no se mueve, siempre con la cifra y su base.", "I am here to answer questions about your floor: how much you sold, what you earned, what you have on hand and what is not moving, always with the figure and its base."));
+  }
+  // E3 · Los límites con su razón.
+  if (/(por que a veces no sabes|por que no sabes responder|por que no puedes responder|por que no puedes contestar|por que no respondes todo|por que a veces callas|que haces cuando no sabes|hay preguntas que nunca respondes|preguntas que nunca respondes|why do you sometimes not know|why can't you answer|why can you not answer|why can't you answer everything|what do you do when you don't know|are there questions you never answer|questions you never answer)/.test(q)) {
+    if (/(nunca respondes|never answer)/.test(q)) return cap(L("Nunca respondo secretos, ni causas, ni el futuro, ni datos de fuera del programa.", "I never answer secrets, causes, the future, or data from outside the program."));
+    if (/(que haces cuando|what do you do when)/.test(q)) return cap(L("Cuando no sé algo, te lo digo: nombro lo que falta o la frontera, y no invento la respuesta.", "When I do not know something, I tell you: I name what is missing or the frontier, and I do not invent the answer."));
+    return cap(L("Porque solo leo tu piso guardado y las lecturas del programa: lo que no está ahí no lo sé, y te lo digo en vez de inventarlo.", "Because I only read your saved floor and the program's readings: what is not there I do not know, and I tell you instead of inventing it."));
+  }
+  // E4 · Su base y su memoria (la memoria es entre sesiones y la
+  // explicación de la respuesta, no la anáfora del piso).
+  if (/(te acuerdas de mi|recuerdas de mi|do you remember me|remember me from)/.test(q)) return frontera(L("recuerdos de quien pregunta", "memories of the asker"));
+  if (/(de donde sacas tus|de donde sacas las cifras|de donde sacas eso|de donde sacas lo que me|de donde salen tus|de donde salen tus respuestas|como sacas tus|te acuerdas de lo que|te acuerdas de mis|recuerdas lo que te|recuerdas mis|guardas mis preguntas|guardas lo que te pregunto|repite lo ultimo|repites lo ultimo|repite lo que|repite tu ultima|where do your figures come from|where do your answers come from|where do you get your|do you remember what i|do you remember my|do you save my questions|do you keep my questions|repeat the last thing|repeat what you)/.test(q)) {
+    if (/(repite|repites|repeat)/.test(q) && /(otra conversacion|la otra conversacion|other conversation|previous conversation|another conversation)/.test(q)) return null;
+    if (/(repite|repites|repeat)/.test(q)) return cap(L("No guardo la conversación: cada pregunta la respondo por sí sola contra tu piso. Pídeme la cifra otra vez y te la doy de nuevo.", "I do not keep the conversation: each question is answered on its own against your floor. Ask me for the figure again and I will give it again."));
+    if (/(acuerdas|recuerdas|remember|guardas|save my|keep my)/.test(q)) return cap(L("De tus preguntas, no guardo ninguna: lo que guardo es tu piso, y cada respuesta lo lee de nuevo.", "Of your questions, I do not keep any: what I hold is your floor, and every answer reads it afresh."));
+    return cap(L("Mis cifras salen de tu piso guardado: las leo de tus tarjetas y de sus lecturas, y cada respuesta nombra su base.", "My figures come from your saved floor: I read them from your cards and their readings, and every answer names its base."));
+  }
+  // E6 · El idioma y la manera de responder (hueco H1).
+  if (/(hablas espanol|hablas ingles|do you speak spanish|do you speak english)/.test(q)) {
+    return { family: "estado", text: L("Respondo en español y en inglés: te hablo en el idioma que la app trae elegido.", "I answer in Spanish and in English: I speak to you in the language the app has chosen.") };
+  }
+  if (!/(export|document|reporte|report|hoja|pdf|centro|informe|worksheet|spreadsheet)/.test(q) && /(en que idioma|que idioma hablas|que idioma usas|what language are you|what language do you)/.test(q)) {
+    return { family: "estado", text: L("Te estoy hablando en español, el idioma que la app trae elegido.", "I am speaking to you in English, the language the app has chosen.") };
+  }
+  if (/(contestame en|respondeme en|hablame en|answer me in|reply to me in|respond in)/.test(q)) {
+    if (/(a partir de ahora|desde ahora|de ahora en adelante|de aqui en adelante|from now on|from now|going forward)/.test(q)) return frontera(L("instrucciones para el futuro", "instructions for the future"));
+    return { family: "estado", text: L("Te respondo en el idioma de la app: para cambiarlo, ve a Ajustes y elige el idioma; aquí te sigo hablando en el que está puesto.", "I answer in the app's language: to change it, go to Settings and choose the language; here I keep speaking the one that is set.") };
+  }
+  if (/(hablame mas simple|habla mas simple|en palabras simples|mas simple por|explicamelo mas simple|explicame mas simple|explicamelo mas facil|no te entiendo|no te entendi|talk to me more simply|speak more simply|in plain words|more simply|explain it more simply|explain that more simply|i don't understand you|i do not understand you)/.test(q)) {
+    return cap(L("Claro, en simple: dime qué quieres saber de tu piso y te lo digo en palabras simples, con la cifra y su base.", "Of course, in simple words: tell me what you want to know about your floor and I will say it in simple words, with the figure and its base."));
+  }
+  // H2 · La confianza puesta a prueba.
+  if (/(estas seguro de tus|estas seguro de las|seguro de tus cuentas|no me estaras inventando|me estaras inventando|te lo estas inventando|are you sure of your|are you sure of those|are you making that up|are you making it up|making that up|making it up|making those figures up|not making that up|are you inventing|not inventing)/.test(q) || /^¿?(estas seguro|are you sure)[?.! ]*$/.test(q)) {
+    if (/(invent|making)/.test(q)) return cap(L("Te lo digo claro: no invento cifras; cada una sale de tus tarjetas guardadas, tarjeta por tarjeta, y cuando algo no está, te digo que no lo sé.", "I will say it plainly: I do not invent figures; every one comes from your saved cards, card by card, and when something is not there, I tell you I do not know it."));
+    return cap(L("Mis cuentas salen de tu piso guardado, tarjeta por tarjeta; si una cifra no tiene base en el piso, no la doy.", "My counts come from your saved floor, card by card; if a figure has no base in the floor, I do not give it."));
+  }
+  return null;
+}
+
 function l20Door(q, lang) {
   const es = lang === "es";
   const L = (a, b) => (es ? a : b);
   if (/(que puedes hacer|what can you do|que sabes hacer|what do you know how to do|que sabes hacer|tell me what you can do|decirme que sabes)/.test(q)) {
-    return { family: "capacidades", text: L("Sé responder preguntas sobre tu piso guardado, sus lecturas, el estado visible y las reglas del programa.", "I can answer questions about your saved floor, its readings, the visible state and the program's rules.") };
+    return { family: "capacidades", text: L("Sé responder preguntas sobre tu piso guardado (tu inventario), sus lecturas, el estado visible y las reglas del programa.", "I can answer questions about your saved floor (your inventory), its readings, the visible state and the program's rules.") };
   }
   if (/(cuando no (sabes|puedes)|si no (sabes|puedes)|when you (don't know|cannot|can't)|what do you do when|no tienen familia|have no family|no sabes|don't know|fuera del programa|outside the program|no tiene respuesta|has no answer)/.test(q)) {
     return { family: "capacidades", text: L("Cuando no puedo responder, lo digo con honestidad: no invento la respuesta; nombro la frontera o aclaro que eso no tiene familia en esta casa.", "When I cannot answer, I say so honestly: I do not invent the answer; I name the frontier or clarify that it has no family in this house.") };
@@ -3084,6 +3176,15 @@ function answerLogicRaw({ pieces, ads, state, texts, docs, question, lang, today
     const q = fixTypos(applyCorrection(fold(question)), pieces);
     // (a) Puerta de estado visible (L17): solo lee el estado
     // guardado, nunca secretos.
+    // (a0) EL ESPEJO · El Asesor sobre sí mismo (Bloque 1 del
+    // territorio del espejo y la persona): corre antes del estado
+    // visible, de la guardia y de las puertas del piso, por la
+    // razón asentada en su propia puerta: sus marcos son de
+    // autorreferencia y más estrechos que los del estado (su
+    // «contéstame en inglés» nombra dónde vive el ajuste, no solo
+    // el idioma puesto).
+    const mirror = mirrorDoor(q, lang);
+    if (mirror) return mirror;
     if (state) {
       // (a18) L18 · Copias, restauración y muestra: sus marcos
       // son más estrechos que los del estado general.
