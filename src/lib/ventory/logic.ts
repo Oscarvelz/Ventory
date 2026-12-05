@@ -1,10 +1,12 @@
 // @ts-nocheck
 /**
- * EL MOTOR LÓGICO — el Espacio Lógico de los 50, llevado a la app (1.16.0).
+ * EL MOTOR LÓGICO — el Espacio Lógico de los 50, llevado a la app (1.16.0; con la cura del ejército de usuarios, 1.17.0).
  *
  * Puerto mecánico y fiel de `ventory-logico50/motor-logico.mjs`, el motor
  * construido y medido en la campaña del Espacio Lógico (2026-11-29) y
- * curado tras la cacería del Asesor (2026-12-04, clases A–I): veinte
+ * curado tras la cacería del Asesor (2026-12-04, clases A–I) y tras la
+ * cacería del ejército de usuarios (2026-12-05, clases J–P, con la cura
+ * en regresión de su corrector de errores de dedo): veinte
  * puertas en el orden asentado — estado visible (L18/L17), guardia de
  * abstención, lectores (L14), bandeja (L15), documentos (L16), reglas
  * (L19), frontera (L20), anuncios (L10), dimensiones (L11), tallas (L12),
@@ -14,9 +16,9 @@
  * familias de ask.ts, que queda como la última puerta.
  *
  * El archivo lleva @ts-nocheck a propósito: es una transcripción exacta
- * de un motor probado por la regresión acumulada de la campaña (2.153
- * entradas: construcción, sellados quemados, sonda de tiempo, dorado y el
- * banco de la cacería). Esa misma regresión corre contra ESTE puerto
+ * de un motor probado por la regresión acumulada de la campaña (2.249
+ * entradas: construcción, sellados quemados, sonda de tiempo, dorado, el
+ * banco de la cacería y el banco del ejército). Esa misma regresión corre contra ESTE puerto
  * compilado antes de publicar; la superficie pública de abajo sí va
  * tipada, y es el contrato que la casa cumple al llamarlo.
  *
@@ -117,7 +119,7 @@ function abstentionGuard(q, lang, pieces = []) {
   if (/(semana que viene|next week|semana siguiente|following week)/.test(q) && /(cuanto vendi|cuanto se vendio|cuanto vendere|ventas de|sales of|how much did i sell|how much will i sell)/.test(q)) return frontera(es ? "las ventas de una semana futura: el piso anota lo que se vendió, no lo que se venderá" : "a future week's sales: the floor records what sold, not what will sell");
   if (/(finde|fin de semana|weekend)/.test(q)) return frontera(es ? "una ventana de fin de semana: la casa no tiene una ventana asentada para el fin de semana" : "a weekend window: the house has no settled window for the weekend");
   if (/(cambiale|cambia el precio|change the|ponla|ponle|put it at|set .* price|fija el precio|actualiza el precio)/.test(q)) return unknown;
-  if (/(por que|why)/.test(q) && !/(por que canal|por que fuente|why.*channel|why.*source)/.test(q)) return unknown;
+  if (/(por que|why)/.test(q) && !/(por que canal|por que fuente|why.*channel|why.*source|por que (ya no|no) (esta|aparece|sale|se ve)\b|why is .* (gone|not here|missing)|why isn't|why is not)/.test(q)) return unknown;
   if (/(costara|reponer|reemplaz|replace|replacement)/.test(q)) return frontera(es ? "el costo de reposición a precio de mercado" : "the replacement cost at market price");
   // Preguntar CUÁNDO pasará una venta futura pide una fecha que
   // ninguna lectura guarda: unknown. (Fallo de la otra mano en el
@@ -138,6 +140,18 @@ function abstentionGuard(q, lang, pieces = []) {
   if (/(tienda de enfrente|store across)/.test(q) && !/(a cuanto|cuanto cuesta|cuanto venden|how much|precio|price)/.test(q)) return unknown;
   if (/(es grande o chica|es grande o pequena|grandes o chicas|grandes o pequenas|grandes o chicos|son grandes|son chicas|big or small|talla deberia|what size should|que talla deberia)/.test(q)) return unknown;
   if (/(codigo de desbloqueo|unlock code|contrasena|password|huella|fingerprint|patron de desbloqueo|unlock pattern|\bpin\b|lock pin)/.test(q)) return frontera(es ? "un secreto: el estado operativo se contesta, el secreto nunca" : "a secret: operative state is answered, the secret never");
+  // Quién entró o cambió algo no se guarda: es la pregunta por el
+  // actor, no por el dato (cacería del ejército, U7).
+  if (/(quien entro|quien ha entrado|quien cambio|quien modifico|quien ha cambiado|cambiaron los precios|who (entered|changed|modified|logged))/.test(q)) return unknown;
+  // Lo borrado es frontera asentada: el piso no guarda cuenta de
+  // lo que se borra, y la premisa no se confirma.
+  if (/(que borraste|que borro|que eliminaste|que ha borrado|borraste algo|eliminaste algo|what did you delete)/.test(q)) return frontera(es ? "lo borrado: el piso no guarda cuenta de lo que se borra" : "what was deleted: the floor keeps no count of what is deleted");
+  // Las cuentas por cobrar no viven en el piso: guarda ventas
+  // cobradas, no deudas de clientes.
+  if (/(cuentas por cobrar|por cobrar|receivables|accounts receivable)/.test(q)) return frontera(es ? "las cuentas por cobrar: el piso guarda ventas cobradas, no deudas de clientes" : "accounts receivable: the floor records collected sales, not client debts");
+  // El futuro en voz de la calle también es futuro: no se sirve
+  // con el censo de hoy (cacería del ejército, U4 y U12).
+  if (/(ire a vender|voy a vender|va a vender|de aqui a|si sigo asi|ya no voy a tener|no voy a tener|me quedare sin|quedare sin)/.test(q)) return unknown;
   if (/\b(faro|brizna|vela|logos|cadence)\b/.test(q) && /(regla|rule)/.test(q)) return unknown;
   if (/(otra aplicacion|other app|otra app)/.test(q) && /(regla|rule)/.test(q)) return unknown;
   if (/(puedes cambiar|can you change|cambiar la regla|change the rule|haz que .* cuente|hacer que .* cuente|make .* count)/.test(q)) return unknown;
@@ -151,7 +165,11 @@ function abstentionGuard(q, lang, pieces = []) {
   if (/(me escribio|wrote to me|write to me|did .* write|mensaje que me|message .* sent me|me mando|sent me|fuera de la app .* anot|anote .* fuera|write .* down outside|wrote .* outside)/.test(q)) return unknown;
   if (/(mensaje|message)/.test(q) && /(whatsapp|chat|decia|say|said)/.test(q)) return unknown;
   if (/(segun su nota|segun la nota|according to its note|according to the note)/.test(q) && /(quien|who|regal|given|gift)/.test(q)) return unknown;
-  if (/(hizo que|did .* make|make them sell|causo|caused|gracias al anuncio|thanks to the ad|me hizo|hizo vender|made me sell)/.test(q)) return unknown;
+  if (/(hizo que|did (the|that|this|it|ese|esa|el|la) [^?]* make|did .* make (me|them|him|her|us)|make them sell|causo|caused|gracias al anuncio|thanks to the ad|me hizo|hizo vender|made me sell)/.test(q)) return unknown;
+  // El efecto de un agente de fuera (el clima, la economía, la
+  // temporada) sobre el piso es una causa: ninguna lectura lo
+  // computa y ninguna tarjeta lo anota.
+  if (/(afect|influy|influenc|impact|debido a|due to|por culpa)/.test(q)) return unknown;
   if (/(plataforma|platform)/.test(q) && /(anuncio|\bad\b)/.test(q)) return frontera(es ? "la plataforma del anuncio: el registro no la trae" : "the ad's platform: the record does not carry it");
   if (/(anuncio|\bad\b)/.test(q) && /(se muestra|shows? on|corre en|runs on)/.test(q)) return frontera(es ? "la plataforma del anuncio: el registro no la trae" : "the ad's platform: the record does not carry it");
   // La predicción condicional («si bajo el precio, ¿se
@@ -160,6 +178,13 @@ function abstentionGuard(q, lang, pieces = []) {
   // (Fallo de la otra mano en el cierre de L09.)
   if (/(si (les |le )?bajo|si bajo|si le bajo|if i lower|if i cut|if i drop)/.test(q)) return unknown;
   if (/(vender[aeen]|se vender|tendre|tardara|ganar[ae]|pagar[ae]|comprar[ae]|traer[ae]|crear[ae]|creare|will i|will sell|will .* sell|will have|will pay|will buy|will .* buy|will .* pay|next month|el mes que viene|el ano que viene|next year)/.test(q)) {
+    // Una fecha futura nombrada como ocasión («mi niña cumple
+    // años el mes que viene») no vuelve predicción una pregunta
+    // por lo ya guardado: si lo pedido es una lectura de lo
+    // pasado (lo ganado, lo cobrado, si alcanza con lo ganado)
+    // y ningún verbo pide el futuro del piso, la guardia cede
+    // (ejército, U12).
+    if (/(cuanto gane|cuanto vendi|cuanto cobre|lo que gane|lo que vendi|alcanza|alcanzar|can i afford|how much did i (make|earn|sell|collect))/.test(q) && !/(vendere|voy a vender|se vendera|se va a vender|will i sell|will .* sell|cuanto vendere|how much will i sell)/.test(q)) return null;
     // El futuro de una pieza que SÍ está en el piso es frontera:
     // el programa guarda la pieza, no lo que pasará con ella.
     // (Fallo de la otra mano en el cierre de L04.) El futuro de
@@ -221,8 +246,113 @@ function abstentionGuard(q, lang, pieces = []) {
   return null;
 }
 
-const TOKEN_CANON = { botas: "boot", boots: "boot", bota: "boot", boot: "boot", reloj: "watch", relojes: "watch", watch: "watch", watches: "watch", tenis: "sneaker", sneakers: "sneaker", sneaker: "sneaker", sombrero: "hat", sombreros: "hat", hat: "hat", hats: "hat", cartera: "wallet", carteras: "wallet", wallet: "wallet", wallets: "wallet", cinturon: "belt", belt: "belt", gorra: "cap", gorras: "cap", cap: "cap", caps: "cap" };
-const tokensOf = (s) => fold(s).split(/[^a-z0-9.]+/).filter(Boolean).map((t) => t.replace(/\.+$/, "")).filter(Boolean).map((t) => TOKEN_CANON[t] ?? t);
+const TOKEN_CANON = { botas: "boot", boots: "boot", bota: "boot", boot: "boot", reloj: "watch", relojes: "watch", watch: "watch", watches: "watch", tenis: "sneaker", sneakers: "sneaker", sneaker: "sneaker", deportivas: "sneaker", deportiva: "sneaker", sombrero: "hat", sombreros: "hat", hat: "hat", hats: "hat", cartera: "wallet", carteras: "wallet", wallet: "wallet", wallets: "wallet", cinturon: "belt", belt: "belt", gorra: "cap", gorras: "cap", cap: "cap", caps: "cap" };
+// Los diminutivos y aumentativos de la calle (gorrita, carterita,
+// sombrerote, cinturoncito, relojito) nombran la misma clase que su
+// forma llana: el tallo sin sufijo busca en el mismo canon. Solo se
+// aplica cuando la palabra entera no está en el canon, y nunca
+// cambia el token si el tallo no resuelve (cacería del ejército,
+// clase P).
+const dimStem = (t) => { const s = t.replace(/(cito|cita|ito|ita|ote|ota|illo|illa)$/, "").replace(/s$/, ""); return s.length > 3 ? s.replace(/[aeo]$/, "") : s; };
+const STEM_CANON = {};
+for (const [k, v] of Object.entries(TOKEN_CANON)) STEM_CANON[dimStem(k)] = v;
+const tokensOf = (s) => fold(s).split(/[^a-z0-9.]+/).filter(Boolean).map((t) => t.replace(/\.+$/, "")).filter(Boolean).map((t) => { if (TOKEN_CANON[t] !== undefined || STEM_CANON[dimStem(t)] !== undefined) return TOKEN_CANON[t] ?? STEM_CANON[dimStem(t)]; const sing = t.replace(/es$/, "").replace(/s$/, ""); return TOKEN_CANON[sing] ?? STEM_CANON[dimStem(sing)] ?? t; });
+
+// La corrección dentro de la misma frase manda (cacería del
+// ejército, clase J): lo descartado en voz alta no se sirve. Tres
+// formas generales: intercambio de mes, cola con pregunta propia
+// (recibe los referentes de clase o estado que no nombra, nunca la
+// pieza descartada) y cola fragmento con frase de por/de/en que
+// sustituye la frase correspondiente de la cabeza.
+const MONTH_LIST = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre", "january", "february", "march", "april", "june", "july", "august", "september", "october", "november", "december"];
+function applyCorrection(q) {
+  // El marcador manda solo en su borde de palabra: «mano,» trae
+  // un «no,» dentro y no descarta nada (la cabeza se la comía la
+  // primera versión de esta regla).
+  const MARK_RE = /(?:^|[\s¿?])(no, perdon|no perdon|no, espera|no espera|mejor dicho|no, mejor|digo,|no,)(?:,)?(?=\s|$)/g;
+  let idx = -1, mlen = 0, mm2;
+  while ((mm2 = MARK_RE.exec(q)) !== null) { idx = mm2.index + mm2[0].length - mm2[1].length; mlen = mm2[1].length; }
+  if (idx < 0) return q;
+  const head = q.slice(0, idx).trim();
+  const tail = q.slice(idx + mlen).replace(/^[^a-z0-9]+/, "").trim();
+  if (!head || !tail) return q;
+  const monthIn = (s) => MONTH_LIST.find((w) => new RegExp(`\\b${w}\\b`).test(s));
+  const mh = monthIn(head), mt = monthIn(tail);
+  if (mh && mt && mh !== mt) return head.replace(new RegExp(`\\b${mh}\\b`), mt);
+  if (/(cuanto|cuanta|cuantos|cuantas|quien|cuando|donde|como|por donde|how|what|who|when|where)/.test(tail)) {
+    let out = tail;
+    const add = [];
+    if (!/(botas|reloj|relojes|tenis|sombrero|sombreros|cartera|gorra|cinturon|boots|watches|sneakers|hats|wallets|caps|belts)/.test(tail)) {
+      const cat = head.match(/\b(botas|reloj|relojes|tenis|sombrero|sombreros|cartera|gorra|cinturon|boots|watches|sneakers|hats|wallets|caps|belts)\b/);
+      if (cat) add.push(cat[1]);
+    }
+    if (/(en camino)/.test(head) && !/(en camino)/.test(tail)) add.push("en camino");
+    else if (/(en mano)/.test(head) && !/(en mano)/.test(tail)) add.push("en mano");
+    if (add.length) out = out.replace(/\?\s*$/, "") + ", " + add.join(", ");
+    return out;
+  }
+  const prep = tail.match(/^(por|de|del|en)\b/);
+  if (prep) {
+    const re = new RegExp(`\\s${prep[1]}\\s[^?]*\\??$`);
+    if (re.test(head)) return head.replace(re, " " + tail);
+  }
+  return q;
+}
+// El error de dedo no parte la lectura (cacería del ejército,
+// clase O): una palabra fuera del vocabulario de la casa se corrige
+// solo por tres vías estrechas: el pliegue fonético exacto
+// (b/v, c/k/s, g/j, h muda, ll/y, sh/ch: «ganansia», «bendi»,
+// «teniz», «mush»), el colapso de una letra doblada («fotoo») y la
+// última letra cambiada contra una palabra del propio piso
+// («justim» por Justin). La distancia 1 abierta quedó RETIRADA
+// (cura del ejército en regresión, 2026-12-05): reescribía
+// palabras correctas que la casa no conocía («hora» por «otra»,
+// «quince» por «since», «llegarán» por «llegaron», «faro» por
+// «caro», «cuero» por «quiero»). Ambigua o fuera de las tres
+// vías, la palabra queda como está: no se inventa la corrección.
+const PHON = (t) => t.replace(/v/g, "b").replace(/z/g, "s").replace(/c([ei])/g, "s$1").replace(/c([aou])/g, "k$1").replace(/qu/g, "k").replace(/g([ei])/g, "j$1").replace(/^h/, "").replace(/ll/g, "y").replace(/sh/g, "ch");
+const TYPO_WORDS = ["vendi", "vendieron", "vendiste", "vendido", "vendida", "vendidas", "vendidos", "ventas", "venta", "ganancia", "ganancias", "gane", "gano", "cuanto", "cuanta", "cuantos", "cuantas", "cual", "cuales", "costo", "costos", "cuesta", "cuestan", "precio", "precios", "pide", "piden", "anuncio", "anuncios", "foto", "fotos", "pieza", "piezas", "tarjeta", "tarjetas", "quedan", "queda", "quedaron", "tengo", "tienen", "tiene", "trae", "traen", "llego", "llegaron", "compro", "compre", "compraron", "cliente", "clientes", "personas", "marca", "marcas", "fuente", "fuentes", "canal", "canales", "talla", "tallas", "mes", "meses", "semana", "ayer", "antier", "manana", "total", "totales", "todo", "toda", "calle", "much", "many", "sell", "sold", "have", "has", "what", "which", "when", "where", "who", "month", "months", "profit", "price", "prices", "cost", "costs", "cards", "card", "pieces", "piece", "stock", "left", "best", "most", "more", "first", "last", "since", "until", "about", "still", "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre", "cuando", "quien", "quienes", "donde", "como", "esto", "este", "esta", "eso", "ese", "esa", "aqui", "alla", "vendo", "vendes", "vende", "venden", "entro", "entran", "entrar", "salio", "salieron", "sale", "salen", "paso", "pasa", "pasaron", "llevaron", "llevar", "lleva", "llevan", "llevo", "trajeron", "trajo", "dice", "dicen", "dijo", "hizo", "hace", "hacen", "fueron", "quedo", "mejor", "peor", "mayor", "menor", "pasado", "pasada", "pasados", "make", "made", "makes", "why", "how", "this", "that", "these", "those", "there", "here", "does", "did", "was", "were", "been", "sells", "buy", "buys", "buying", "selling", "get", "got", "take", "took", "came", "come", "went", "bring", "brought", "other", "another", "than", "then", "now", "today", "yesterday", "tomorrow", "grande", "bueno", "buena", "nuevo", "nueva", "viejo", "tiempo", "veces", "regalo", "regalado", "regalando", "barato", "barata", "caro", "cara", "gracias", "favor", "mire", "dime", "perdon", "espera", "pero", "carro", "hasta", "desde", "para", "dejo", "deja", "dejan", "dejaron", "vale", "valen", "viene", "vienen", "venir", "empezo", "comenzo", "sobre", "entre", "porque", "despues", "antes", "ahora", "siempre", "nunca", "tambien", "tampoco", "mucho", "muchos", "mucha", "poco", "pocos", "cada", "otro", "otra", "otros", "otras", "mismo", "misma", "solo", "sola", "nada", "algo", "nadie", "cosa", "cosas", "casa", "estan", "estoy", "somos", "sido", "quiero", "quieres", "puede", "pueden", "puedo", "podria", "saber", "decir", "dame", "diga", "usted", "ganando", "vendiendo", "comprando", "hacia", "aunque", "mientras", "falta", "faltan", "sigue", "siguen", "cobre", "cobro", "cobraron", "cobrado", "cobrar", "saque", "sacaron", "saco", "saca", "least", "compare", "pasar", "puente", "code", "sabes", "saben", "comprado", "comprada", "item", "items", "lost", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once", "doce", "veinte"];
+function fixTypos(q, pieces) {
+  const vocab = new Set(TYPO_WORDS);
+  const floorSet = new Set();
+  for (const p of pieces) {
+    for (const t of tokensOf(p.name)) { vocab.add(t); floorSet.add(t); }
+    for (const v of [p.brand, p.source, p.channel, p.clientName, p.category, p.subcategory]) if (v) for (const t of tokensOf(v)) { vocab.add(t); floorSet.add(t); }
+  }
+  const vocabArr = [...vocab];
+  const floorArr = [...floorSet];
+  // Una palabra conocida nunca se corrige: ni las del vocabulario
+  // de tiro, ni las del vocabulario propio del motor
+  // (PROTECT_WORDS), ni el plural de una conocida («boots» de
+  // «boot», «mismos» de «mismo», «rows» de «row»). El corrector
+  // solo toca lo que la casa no conoce de ninguna manera.
+  const known = (t) => vocab.has(t) || PROTECT_WORDS.has(t)
+    || (t.endsWith("s") && (vocab.has(t.slice(0, -1)) || PROTECT_WORDS.has(t.slice(0, -1))))
+    || (t.endsWith("es") && (vocab.has(t.slice(0, -2)) || PROTECT_WORDS.has(t.slice(0, -2))));
+  return q.split(/(\s+)/).map((tok) => {
+    if (!/^[a-z]{4,}$/.test(tok) || known(tok)) return tok;
+    const ph = PHON(tok);
+    // Primero manda el pliegue exacto: «ganansia» y «ganancia»
+    // pliegan igual, y esa igualdad es la firma del error de
+    // dedo por sonido.
+    const exact = vocabArr.filter((w) => w.length >= 4 && PHON(w) === ph);
+    if (exact.length === 1) return exact[0];
+    if (exact.length > 1) return tok;
+    // El colapso de una letra doblada: «fotoo» solo puede venir
+    // de «foto» si es la única palabra del vocabulario que sale
+    // de colapsar un doblete de la escrita.
+    const collapsed = new Set();
+    for (let i = 0; i + 1 < tok.length; i++) if (tok[i] === tok[i + 1]) collapsed.add(tok.slice(0, i) + tok.slice(i + 1));
+    const colHits = vocabArr.filter((w) => collapsed.has(w));
+    if (colHits.length === 1) return colHits[0];
+    if (colHits.length > 1) return tok;
+    // La última letra contra el propio piso: los nombres y las
+    // marcas del piso son pocos y son del usuario; «justim»
+    // solo puede ser su Justin.
+    const floorHits = floorArr.filter((w) => w.length === tok.length && w !== tok && w.slice(0, -1) === tok.slice(0, -1));
+    return floorHits.length === 1 ? floorHits[0] : tok;
+  }).join("");
+}
 const money = (c) => `$${(c / 100).toFixed(2)}`;
 
 function l02Door(pieces, q, lang, today) {
@@ -255,6 +385,27 @@ function l02Door(pieces, q, lang, today) {
     viaCategory = cands.length > 0;
   }
   if (!cands.length) return null;
+  // Nombrada la clase por su palabra («el sombrero»), las
+  // tarjetas cuyo NOMBRE trae esa misma palabra mandan sobre
+  // las que solo comparten la categoría (la gorra es de la
+  // categoría sombrero y no es «el sombrero») (ejército, U9).
+  if (viaCategory && cands.length > 1) {
+    const rawQ = new Set(fold(q).split(/[^a-z0-9]+/).filter(Boolean).map(dimStem));
+    const surf = cands.filter((p) => fold(p.name).split(/[^a-z0-9]+/).some((t) => rawQ.has(dimStem(t))));
+    if (surf.length && surf.length < cands.length) cands = surf;
+  }
+  // Nombrada solo por su clase y por una referencia de su venta
+  // («el relojito que se fue con la muchacha», «el muchacho que
+  // me compró el reloj»): la referencia no distingue una tarjeta,
+  // y la respuesta honesta nombra las vendidas de esa clase con
+  // su comprador, su cifra y su fecha (ejército, clases B y K).
+  if (viaCategory && cands.length > 1 && /(se fue|se vendio|se vendieron|compro|vendiste|sold|bought|left with)/.test(q) && /(cuanto|quien|cuando|how much|who|when)/.test(q)) {
+    const sold = cands.filter((p) => (p.status === "sold" || p.wasSold));
+    if (sold.length >= 2 && sold.length <= 4) {
+      const lines = sold.map((p) => `${p.name}: ${p.clientName ? `${L("lo compró", "bought by")} ${p.clientName}, ` : ""}${p.saleCents != null ? money(p.saleCents * p.qty) : L("sin cobro anotado", "no charge recorded")}${p.soldOn ? `, ${longDay(p.soldOn, lang)}` : ""}`);
+      return { family: "pieza", text: lines.join(". ") + "." };
+    }
+  }
   // Estrechamientos que la propia pregunta trae: estado, cliente, talla, fecha.
   // Pregunta compuesta sobre dos tarjetas del mismo nombre: cuánto
   // tardó en venderse la vendida y cuánto lleva la que queda. Se
@@ -266,11 +417,18 @@ function l02Door(pieces, q, lang, today) {
     if (soldCard && heldCard) return { family: "pieza", text: `${soldCard.name}: ${L("tardó", "took")} ${daysBetween(soldCard.receivedOn, soldCard.soldOn)} ${L("días en venderse", "days to sell")}. ${heldCard.name}: ${L("lleva", "has been on the floor")} ${daysBetween(heldCard.receivedOn, todayIso)} ${L("días en el piso", "days")}.` };
   }
   const narrow = (fn) => { const n = cands.filter(fn); if (n.length) cands = n; };
-  if (/(en camino|incoming)/.test(q)) narrow((p) => p.status === "incoming");
-  else if (/(archivada|archivadas|archived)/.test(q)) narrow((p) => p.status === "archived");
-  else if (/(guardada|guardado|kept)/.test(q)) narrow((p) => p.status === "kept");
-  else if (/(vendida|vendidas|vendido|vendi|vendio|vendieron|sold|did .* sell|sells)/.test(q)) narrow((p) => p.status === "sold" || p.wasSold);
-  else if (/(disponible|available|en mano|on hand|que tengo)/.test(q)) narrow((p) => p.status === "available");
+  // Una pregunta disyuntiva («¿se vendió o todavía lo tengo?»,
+  // «¿y el otro?») pregunta por TODAS las tarjetas del nombre:
+  // ningún estrechamiento de estado manda (ejército, clase Ñ).
+  const disj = /(se vendio o|o todavia|o sigue|sold or|y el otro|y la otra|and the other)/.test(q);
+  if (!disj) {
+    if (/(en camino|incoming|que vienen|que viene|por venir|on their way|on the way)/.test(q)) narrow((p) => p.status === "incoming");
+    else if (/(archivada|archivadas|archived)/.test(q)) narrow((p) => p.status === "archived");
+    else if (/(guardada|guardado|kept)/.test(q)) narrow((p) => p.status === "kept");
+    else if (/(vendida|vendidas|vendido|vendi|vendio|vendieron|sold|did .* sell|sells)/.test(q)) narrow((p) => p.status === "sold" || p.wasSold);
+    else if (/(compro|compraron|compraste|bought|purchased)/.test(q)) narrow((p) => p.status === "sold" || p.wasSold);
+    else if (/(disponible|available|en mano|on hand|que tengo)/.test(q)) narrow((p) => p.status === "available");
+  }
   // El plural en la pregunta prefiere la tarjeta de nombre plural,
   // solo cuando la pregunta también nombra la marca o el nombre:
   // sin esa palabra, el plural nombra la clase entera, no una tarjeta.
@@ -300,8 +458,16 @@ function l02Door(pieces, q, lang, today) {
     }
   }
   // Una clase entera identificada por su categoría con pregunta de
-  // conteo no es una tarjeta: es un conjunto, y lo juzga L03.
-  if (viaCategory && cands.length > 1 && /(cuant|how many|count|cuenta)/.test(q) && !/(costo|precio|marca|talla|categoria|fuente|canal|cliente|llegada|foto|nota|problema|lugar|cuando|when|where|donde|quien|who|cost|price|brand|size|source|channel|client|arriv|photo|note|problem|place)/.test(q)) return null;
+  // conteo no es una tarjeta: es un conjunto, y lo juzga L03. El
+  // «how much» del dinero de la clase («how much did I sell in
+  // boots?») es la misma pregunta de conjunto en inglés: su
+  // lectura es el conjunto con su dinero, no la lista de tarjetas.
+  if (viaCategory && cands.length > 1 && /(cuant|how many|how much|count|cuenta)/.test(q) && !/(costo|precio|marca|talla|categoria|fuente|canal|cliente|llegada|foto|nota|problema|lugar|cuando|when|where|donde|quien|who|cost|price|brand|size|source|channel|client|arriv|photo|note|problem|place|pedia|pide|piden|asking)/.test(q)) return null;
+  // Una clase con un mes nombrado («¿qué botas se vendieron en
+  // octubre?») tampoco es una tarjeta: es el conjunto de esa
+  // clase en ese mes, y lo juzga la puerta de conjuntos con su
+  // mes (cura del ejército en regresión, 2026-12-05).
+  if (viaCategory && new Set(cands.map((p) => p.name)).size > 1 && Object.keys(MONTH_WORDS).some((m) => qTokens.has(m))) return null;
   // La duración de un nombre con varias tarjetas vendidas
   // («¿cuánto tardaron en venderse las Justin?») se contesta
   // tarjeta por tarjeta: cada venta con sus dos fechas
@@ -312,7 +478,7 @@ function l02Door(pieces, q, lang, today) {
   }
   // Varias tarjetas y ningún campo pedido ni tarjeta completa: no
   // es una pregunta de una pieza; la juzga otra puerta.
-  if (cands.length > 1 && !/(costa|costo|cost|precio|price|talla|size|marca|brand|fuente|source|canal|channel|cliente|client|llegada|arriv|foto|photo|nota|note|problema|problem|lugar|place|ajuste|fit|envio|delivery|reembolso|rebate|dias|days|cuando|when|donde|where|quien|who|vendio|vendieron|sold|sell|tarjeta completa|full card|cuentame|tell me|que dice|what does .* say)/.test(q)) return null;
+  if (cands.length > 1 && !/(costa|costo|cost|precio|price|talla|size|marca|brand|fuente|source|canal|channel|cliente|client|llegada|arriv|foto|photo|nota|note|problema|problem|lugar|place|ajuste|fit|envio|delivery|reembolso|rebate|dias|days|cuando|when|donde|where|quien|who|vendio|vendieron|sold|sell|tarjeta completa|full card|cuentame|tell me|que dice|what does .* say|pedia|dieron|pagaron)/.test(q)) return null;
   // Preguntar solo la cantidad de un nombre con varias tarjetas es
   // un conteo del conjunto, no una ambigüedad: se cuenta.
   if (cands.length > 1 && /(cuantas|cuantos|how many|cantidad|quantity)/.test(q) && !/(costo|cost|precio|price|talla|size|marca|brand|fuente|source|canal|channel|cliente|client|llegada|arriv|foto|photo|nota|note|problema|problem|lugar|place|ajuste|fit|envio|delivery|reembolso|rebate|dias|days|cuando|when|en casa|at home|todavia|still|temu|aliexpress|whatsapp|ebay|poshmark|facebook|paca)/.test(q)) {
@@ -322,7 +488,33 @@ function l02Door(pieces, q, lang, today) {
   // Varias tarjetas y ningún campo pedido de verdad (una fecha o
   // un estado en la pregunta definen un conjunto, no un campo):
   // la ambigüedad solo se declara cuando se pidió un campo.
-  if (cands.length > 1 && !/(tarjeta completa|todo lo que dice|full card|everything on|cuentame de|tell me about|que sabes de|que dice|what does .* say|dias|days|reembolso|rebate|envio|delivery|precio de venta|precio vendido|sold for|sell for|sale price|cuanto se vend|por cuanto se vend|for how much|a cuanto|se cobro|collected|ganancia|gane|profit|earned|precio pedido|asking|cuanto pide|cuanto pides|costo|cost|cuanto costo|talla|size|marca|brand|subcategoria|subcategory|categoria|category|fuente|source|donde se compro|donde compro|de donde salieron|canal|channel|cliente|client|quien .* compro|quien compro|who bought|llegada|llego|arrived|received|arrival|fecha de venta|sold on|cuando se vend|en que fecha|on what date|when did .* sell|when was .* sold|lugar|place|donde esta|where is|where are|foto|photo|nota|note|problema|problem|cantidad|cuantos|cuantas|qty|quantity|how many|ajuste|fit|estado|status)/.test(q)) return null;
+  if (cands.length > 1 && !/(tarjeta completa|todo lo que dice|full card|everything on|cuentame de|tell me about|que sabes de|que dice|what does .* say|dias|days|reembolso|rebate|envio|delivery|precio de venta|precio vendido|sold for|sell for|sale price|cuanto se vend|por cuanto se vend|for how much|a cuanto|se cobro|collected|ganancia|gane|profit|earned|precio pedido|asking|cuanto pide|cuanto pides|cuanto pedia|costo|cost|cuanto costo|talla|size|marca|brand|subcategoria|subcategory|categoria|category|fuente|source|donde se compro|donde compro|de donde salieron|canal|channel|cliente|client|quien .* compro|quien compro|who bought|llegada|llego|arrived|received|arrival|fecha de venta|sold on|cuando se vend|en que fecha|on what date|when did .* sell|when was .* sold|lugar|place|donde esta|where is|where are|foto|photo|nota|note|problema|problem|cantidad|cuantos|cuantas|qty|quantity|how many|ajuste|fit|estado|status|se vendio|se vendieron|todavia|still|sigue|siguen|ya llego|ya llegaron|se entrego|entregado|ya no esta|no esta|se fue|se fueron|did .* sell|did .* arrive|has .* arrived|pedia|dieron|pagaron)/.test(q)) return null;
+  // Pedía y cobro de un nombre con varias tarjetas vendidas
+  // («¿cuánto pedía por ellas y cuánto me dieron?»): cada venta
+  // con sus dos cifras (ejército, U4).
+  if (cands.length > 1 && /(pedia|pides|pide|asking|ask for|did i ask)/.test(q) && /(dieron|me dieron|cobre|cobraron|sold for|got for|me pagaron)/.test(q)) {
+    const sold = cands.filter((p) => (p.status === "sold" || p.wasSold) && p.saleCents != null);
+    if (sold.length) return { family: "pieza", text: sold.map((p) => `${p.name}: ${L("pedía", "asked")} ${money(p.askCents)}, ${L("cobró", "collected")} ${money(p.saleCents * p.qty)}.`).join(" ") };
+  }
+  // El estado de un nombre con varias tarjetas («¿el Seiko se
+  // vendió? ¿y el otro?», «dime si el sombrero se vendió o
+  // todavía lo tengo»): tarjeta por tarjeta, sin esconder
+  // ninguna tras la ambigüedad (ejército, clases B y Ñ).
+  const statusFrame = /(se vendio|se vendieron|ya se vend|todavia lo tengo|todavia la tengo|todavia esta|todavia estan|todavia tengo|se entrego|entregado|sigue|siguen|ya llego|ya llegaron|did .* sell|did .* arrive|still (have|is|are)|has .* arrived|ya no esta|no esta)/.test(q);
+  const tokenKey = (p) => tokensOf(p.name).join(" ");
+  if (cands.length > 1 && statusFrame && cands.every((p) => tokenKey(p) === tokenKey(cands[0]))) {
+    const line = (p) => p.status === "sold" || p.wasSold
+      ? `${p.name}: ${L("vendido", "sold")} ${L("el", "on")} ${longDay(p.soldOn, lang)}${p.saleCents != null ? ` ${L("por", "for")} ${money(p.saleCents * p.qty)}` : `, ${L("sin cobro anotado", "no charge recorded")}`}.`
+      : p.status === "available" ? `${p.name}: ${L("disponible", "available")}, ${p.qty} ${L("unidades", "units")}.`
+      : p.status === "incoming" ? `${p.name}: ${L("en camino", "incoming")}, ${p.qty} ${L("unidades", "units")}.`
+      : p.status === "kept" ? `${p.name}: ${L("guardado", "kept")}.`
+      : `${p.name}: ${L("archivado", "archived")}${p.notes ? `. ${L("Su nota dice", "Its note says")}: ${p.notes}` : ""}.`;
+    if (cands.length <= 2) return { family: "pieza", text: cands.map(line).join(" ") };
+    const byStatus = {};
+    for (const p of cands) byStatus[p.status] = (byStatus[p.status] || 0) + 1;
+    const parts = Object.entries(byStatus).map(([st, n]) => `${n} ${L("tarjetas", "cards")} ${STATUS_WORD[es ? "es" : "en"][st]}`);
+    return { family: "pieza", text: `${L("De", "Of")} ${cands[0].name}: ${parts.join(", ")}.` };
+  }
   if (cands.length > 1) {
     const distinctNames = new Set(cands.map((p) => p.name)).size > 1;
     const parts = cands.map((p) => `${distinctNames ? `${p.name}, ` : ""}${statusWord(p)}${p.sizeLabel ? `, ${L("talla", "size")} ${p.sizeLabel}` : ""}${p.soldOn ? `, ${L("venta", "sold")} ${p.soldOn}` : ""}${p.receivedOn ? `, ${L("llegada", "arrived")} ${p.receivedOn}` : ""}`);
@@ -397,7 +589,7 @@ function l02Door(pieces, q, lang, today) {
     { re: /(envio|delivery|entrega cobrada)/, run: () => `${p.name}: ${L("envío cobrado", "delivery charged")} ${money(p.deliveryCents)}.` },
     { re: /(precio de venta|precio vendido|sold for|sell for|sale price|cuanto se vend|por cuanto se vend|for how much|a cuanto|se cobro|was collected|collected|saque|cobre|did i get)/, run: () => p.saleCents != null ? `${p.name}: ${L("precio de venta", "sale price")} ${money(p.saleCents)}.` : absent("precio de venta", "sale price") },
     { re: /(ganancia|gane|ganó|profit|earned|did i earn|how much did i make|dejo|dejaron|deja)/, run: () => (p.status === "sold" || p.wasSold) && p.saleCents != null ? (p.costCents > 0 ? `${p.name}: ${L("ganancia", "profit")} ${money((p.saleCents - p.costCents) * p.qty)}.` : `${p.name}: ${L("se cobró", "collected")} ${money(p.saleCents * p.qty)}; ${L("sin costo anotado, la ganancia de esta tarjeta no se puede cerrar", "with no recorded cost, this card's profit cannot be closed")}.`) : absent("ganancia", "profit") },
-    { re: /(precio pedido|asking|cuanto pide|cuanto pides|cuanto pedia|asking price|was asking|were asking|did i ask|do i ask|ask for)/, run: () => p.askCents > 0 ? `${p.name}: ${L("precio pedido", "asking price")} ${money(p.askCents)}.` : absent("precio pedido", "asking price") },
+    { re: /(precio pedido|asking|cuanto pide|cuanto pides|cuanto pedia|asking price|was asking|were asking|did i ask|do i ask|ask for|marcad)/, run: () => p.askCents > 0 ? `${p.name}: ${L("precio pedido", "asking price")} ${money(p.askCents)}.` : absent("precio pedido", "asking price") },
     { re: /(costo|cost|cuanto costo|cuanto me costo)/, run: () => `${p.name}: ${L("costo", "cost")} ${money(p.costCents)}.` },
     { re: /(talla|size)/, run: () => sizeText ? `${p.name}: ${L("talla", "size")} ${sizeText}.` : absent("talla", "size") },
     { re: /(marca|brand)/, run: () => p.brand ? `${p.name}: ${L("marca", "brand")} ${p.brand}.` : absent("marca", "brand") },
@@ -406,7 +598,7 @@ function l02Door(pieces, q, lang, today) {
     { re: /(fuente|source|donde se compro|donde compro|where.*bought|de donde salieron|where did .* come from)/, run: () => p.source ? `${p.name}: ${L("fuente", "source")} ${p.source}.` : absent("fuente", "source") },
     { re: /(canal|channel|por donde se vendio|where.*sold)/, run: () => p.channel ? `${p.name}: ${L("canal", "channel")} ${p.channel}.` : absent("canal", "channel") },
     { re: /(cliente|client|quien .* compro|quien compro|who bought|who purchased|a quien|quien le vend|quien se lo llev)/, run: () => p.clientName ? `${p.name}: ${L("cliente", "client")} ${p.clientName}.` : absent("cliente", "client") },
-    { re: /(llegada|llegaron|llego|arrived|received|arrival)/, run: () => p.receivedOn ? `${p.name}: ${L("llegada", "arrived")} ${p.receivedOn}.` : absent("fecha de llegada", "arrival date") },
+    { re: /(llegada|llegaron|llego|arrived|received|arrival)/, soft: true, run: () => p.receivedOn ? `${p.name}: ${L("llegada", "arrived")} ${p.receivedOn}.` : absent("fecha de llegada", "arrival date") },
     { re: /(fecha de venta|sale date|sold on|cuando se vend|en que fecha|on what date|when did .* sell|when was .* sold|when .* sold|when it sold)/, run: () => p.soldOn ? `${p.name}: ${L("venta", "sold on")} ${p.soldOn}.` : absent("fecha de venta", "sale date") },
     { re: /(lugar|place|donde esta|where is|where are)/, run: () => p.place ? `${p.name}: ${L("lugar", "place")} ${p.place === "car" ? L("carro", "car") : L("casa", "home")}.` : absent("lugar", "place") },
     { re: /(foto|photo)/, run: () => p.photo ? `${p.name}: ${L("sí trae foto", "it does carry a photo")}.` : absent("foto", "photo") },
@@ -414,18 +606,43 @@ function l02Door(pieces, q, lang, today) {
     { re: /(problema|problem)/, run: () => p.problem ? `${p.name}: ${L("problema", "problem")} ${p.problem}.` : absent("problema", "problem") },
     { re: /(cantidad|cuantos|cuantas|qty|quantity|how many)/, run: () => `${p.name}: ${L("cantidad", "quantity")} ${p.qty}.` },
     { re: /(ajuste|fit)/, run: () => `${p.name}: ${L("ajuste", "fit")} ${p.fit}.` },
-    { re: /(estado|status)/, run: () => `${p.name}: ${L("estado", "status")} ${statusWord(p)}.` },
+    { re: /(estado|status)/, soft: true, run: () => `${p.name}: ${L("estado", "status")} ${statusWord(p)}.` },
   ];
+  // La cadena de tres campos sobre la tarjeta vendida («¿quién
+  // me compró el Casio, cuándo y por cuánto?»): comprador, fecha
+  // y cobro en una sola respuesta (ejército, clase Ñ).
+  if (/(quien|who)/.test(q) && /(cuando|when)/.test(q) && /(cuanto|how much)/.test(q) && (p.status === "sold" || p.wasSold) && p.clientName && p.soldOn && p.saleCents != null) {
+    return { family: "pieza", text: `${p.name}: ${L("lo compró", "bought by")} ${p.clientName}, ${L("venta", "sold")} ${p.soldOn}, ${money(p.saleCents * p.qty)}.` };
+  }
+  // El estado de una tarjeta, preguntado como estado («¿la
+  // gorrita todavía está?», «¿el sombrerote ya llegó?», «¿el
+  // reloj de Ana ya se entregó?»): manda sobre el campo suelto
+  // que el mismo verbo nombra («llegó» también es el campo
+  // llegada), pero cede cuando la pregunta pide el campo con su
+  // propia pregunta (¿cuándo llegó?, ¿por cuánto se vendió?,
+  // ¿por dónde se vendió?) (ejército, clases B y P). La cesión
+  // es por campos: si la pregunta nombra cualquier campo que no
+  // sea la llegada o el estado mismos («what did it sell for?»,
+  // «how many days did it take to sell?»), el campo manda y el
+  // estado cede (cura del ejército en regresión, 2026-12-05).
+  const hits = F.filter((f) => f.re.test(q));
+  if (/(se vendio|se vendieron|ya se vend|todavia lo tengo|todavia la tengo|todavia esta|todavia estan|todavia tengo|se entrego|entregado|ya llego|ya llegaron|did .* sell|did .* arrive|still (have|is|are)|has .* arrived|ya se fueron|se fueron)/.test(q) && !/(cuando|en que fecha|on what date|when did|when was|cuanto|how much|por donde|canal|channel|whatsapp|facebook|ebay|poshmark)/.test(q) && hits.every((f) => f.soft)) {
+    if (p.status === "sold" || p.wasSold) return { family: "pieza", text: `${p.name}: ${L("vendido", "sold")} ${L("el", "on")} ${longDay(p.soldOn, lang)}${p.clientName ? ` ${L("a", "to")} ${p.clientName}` : ""}; ${L("ya no lo tienes en mano", "you no longer have it on hand")}.` };
+    if (p.status === "available") return { family: "pieza", text: `${p.name}: ${L("todavía está: disponible", "still here: available")}, ${p.qty} ${L("unidades", "units")}${p.place ? `, ${L("en el", "in the")} ${p.place === "car" ? L("carro", "car") : L("casa", "home")}` : ""}.` };
+    if (p.status === "incoming") return { family: "pieza", text: `${p.name}: ${L("todavía en camino", "still incoming")}, ${p.qty} ${L("unidades", "units")}; ${L("no han llegado a mano", "they have not reached your hand")}.` };
+    if (p.status === "kept") return { family: "pieza", text: `${p.name}: ${L("guardado", "kept")}.` };
+    return { family: "pieza", text: `${p.name}: ${L("archivado", "archived")}${p.notes ? `. ${L("Su nota dice", "Its note says")}: ${p.notes}` : ""}.` };
+  }
   // Una pregunta puede pedir varios campos de la misma tarjeta:
   // se responden todos los que nombra, en el orden en que la puerta
-  // los juzga.
-  const hits = F.filter((f) => f.re.test(q));
+  // los juzga. (Los hits ya se contaron arriba, para la cesión
+  // de la rama de estado.)
   if (hits.length > 1) return { family: "pieza", text: hits.map((f) => f.run()).join(" ") };
   if (hits.length === 1) return { family: "pieza", text: hits[0].run() };
   // «¿Qué pasó con el cinturón?» no pide un campo: pide la
   // tarjeta en corto — su estado y su nota si la trae
   // (cacería, clase B).
-  if (/(que paso|que fue de|what happened|what became)/.test(q)) {
+  if (/(que paso|que fue de|what happened|what became|por que ya no|ya no esta|por que no esta)/.test(q)) {
     const st = { available: L("disponible", "available"), incoming: L("en camino", "incoming"), sold: L("vendida", "sold"), archived: L("archivado", "archived"), kept: L("guardado", "kept") }[p.status];
     return { family: "pieza", text: `${p.name}: ${st}${p.notes ? `. ${L("Su nota dice", "Its note says")}: ${p.notes}` : ""}.` };
   }
@@ -440,6 +657,10 @@ function parseAtoms(text, pieces, ctx) {
   const has = (re) => re.test(text);
   if (has(/(disponibles|available|en mano|on hand)/)) atoms.push({ key: "status:available", kind: "status", fn: (p) => p.status === "available" });
   if (has(/(todavia|still have)/)) atoms.push({ key: "status:available", kind: "status", fn: (p) => p.status === "available" });
+  // «Quedan» sin otro estado nombrado es lo que queda en mano:
+  // lo guardado y lo archivado no «quedan» a la venta
+  // (ejército, U2).
+  if (has(/(quedan|quedaron|left over|remaining)/) && !atoms.some((a) => a.kind === "status")) atoms.push({ key: "status:available", kind: "status", fn: (p) => p.status === "available" });
   if (has(/(en camino|incoming)/)) atoms.push({ key: "status:incoming", kind: "status", fn: (p) => p.status === "incoming" });
   if (has(/(archivadas|archivados|archived)/)) atoms.push({ key: "status:archived", kind: "status", fn: (p) => p.status === "archived" });
   if (has(/(guardadas|guardados|kept)/)) atoms.push({ key: "status:kept", kind: "status", fn: (p) => p.status === "kept" });
@@ -522,6 +743,9 @@ function l03Door(pieces, q, lang) {
     const total = hasKind("client") || soldSet ? set.reduce((a, p) => a + (p.saleCents ?? 0) * p.qty, 0) : set.reduce((a, p) => a + p.costCents * p.qty, 0);
     return { family, text: `${set.length} ${L("tarjetas", "cards")}, ${units} ${L("unidades", "units")}: ${money(total)}.` };
   }
+  if (/(quedan|quedaron|left over|remaining)/.test(q) && atoms.some((a) => a.key === "status:available")) {
+    return { family, text: `${L("En mano quedan", "On hand there remain")} ${set.length} ${L("tarjetas", "cards")}, ${units} ${L("unidades", "units")}: ${names.join(", ")}.` };
+  }
   return { family, text: `${set.length} ${L("tarjetas", "cards")}, ${units} ${L("unidades", "units")}: ${names.join(", ")}.` };
 }
 
@@ -564,6 +788,22 @@ function l01Door(pieces, ads, q, lang) {
     const spent = ads.reduce((a, x) => a + x.spentCents, 0);
     return { family: "L01", text: `${L("Anuncios", "Ads")}: ${ads.length}, $${(spent / 100).toFixed(2)} ${L("gastados en total", "spent in total")}.` };
   }
+  // El censo en cadena («¿cuántas tengo, cuántas vendí y
+  // cuántas quedan?»): las tres cuentas en una respuesta, con
+  // la vendida archivada contada como vendida (ejército,
+  // clase Ñ). Va ANTES del conteo de un solo estado: la cadena
+  // también nombra un estado («sold») y el conteo simple la
+  // robaba a medias.
+  if (/(how many|cuantas|cuantos)/.test(q) && /(vend|sold)/.test(q) && /(quedan|quedan|left|sin vender|unsold|restan)/.test(q)) {
+    const soldCards = pieces.filter((p) => p.status === "sold" || p.wasSold);
+    const soldUnits = soldCards.reduce((a, p) => a + p.qty, 0);
+    const unsold = pieces.filter((p) => p.status === "available" || p.status === "incoming");
+    const unsoldUnits = unsold.reduce((a, p) => a + p.qty, 0);
+    const arch = pieces.filter((p) => p.status === "archived" && !p.wasSold).length;
+    const keptN = pieces.filter((p) => p.status === "kept").length;
+    const cardW = (n) => (n === 1 ? L("tarjeta", "card") : L("tarjetas", "cards"));
+    return { family: "L01", text: `${pieces.length} ${cardW(pieces.length)} ${L("en total", "in total")}. ${L("Vendidas", "Sold")}: ${soldCards.length} ${cardW(soldCards.length)}, ${soldUnits} ${L("unidades", "units")}. ${L("Sin vender", "Unsold")}: ${unsold.length} ${cardW(unsold.length)}, ${unsoldUnits} ${L("unidades", "units")}${arch || keptN ? ` (${L("más", "plus")} ${arch} ${L("archivada", "archived")} ${L("y", "and")} ${keptN} ${L("guardada", "kept")})` : ""}.` };
+  }
   // Conteo de un solo estado nombrado.
   const STATUS_CUES = [
     { re: /(archivo|archive|archivadas|archived)/, s: "archived" },
@@ -582,6 +822,16 @@ function l01Door(pieces, ads, q, lang) {
   if (/(problema|problem)/.test(q) && /(cuant|how many|count|cuenta)/.test(q)) {
     const rows = pieces.filter((p) => p.problem);
     return { family: "L01", text: `${L("Con problema anotado", "With a noted problem")}: ${rows.length} ${L("tarjetas", "cards")}.` };
+  }
+  // Nombres repetidos en el piso («¿tengo algo repetido?»):
+  // el censo de nombres con más de una tarjeta (ejército,
+  // clase M: lo robaba la regla de duplicados de la bandeja).
+  if (/(repetid|duplicad|duplicate|repeated)/.test(q)) {
+    const groups = new Map();
+    for (const p of pieces) { const k = tokensOf(p.name).join(" "); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p); }
+    const reps = [...groups.values()].filter((g) => g.length > 1);
+    if (reps.length) return { family: "L01", text: `${L("Repetidos por nombre", "Repeated by name")}: ${reps.map((g) => `${g[0].name} (${g.length} ${L("tarjetas", "cards")})`).join(", ")}.` };
+    return { family: "L01", text: L("Ningún nombre se repite en el piso.", "No name repeats on the floor.") };
   }
   // Total del piso.
   if (/(en total|in total|total de|total cards|how many pieces|cuantas piezas|cuantos registros|how many records|cuantas tarjetas|how many cards)/.test(q) && /(piezas|pieces|registros|records|tarjetas|cards)/.test(q) && !/(vendid|sold|ganancia|profit|ventas|sales|dinero|money|en mano|on hand|que no sea|que no sean|that are not|that is not)/.test(q)) {
@@ -779,11 +1029,18 @@ function l04Door(pieces, q, lang, todayRaw) {
   // de la cacería.
   let explicitWin = null;
   let forceSales = false;
+  let forceProfit = false;
   {
     const MN = Object.keys(MONTH_WORDS).join("|");
     const baseOf = (mn) => { const y = Number(today.slice(0, 4)); const cur = Number(today.slice(5, 7)); return `${mn > cur ? y - 1 : y}-${String(mn).padStart(2, "0")}`; };
-    let em = q.match(new RegExp(`(?:del|de) (\\d{1,2}) al (\\d{1,2}) de (${MN})`));
+    let em = q.match(new RegExp(`entre el (\\d{1,2}) y el (\\d{1,2}) de (${MN})`));
     if (em) {
+      const base = baseOf(MONTH_WORDS[em[3]]);
+      explicitWin = { from: `${base}-${em[1].padStart(2, "0")}`, to: `${base}-${em[2].padStart(2, "0")}`, label: { es: `del ${em[1]} al ${em[2]} de ${em[3]}`, en: `${em[3]} ${em[1]} to ${em[2]}` } };
+    } else if ((em = q.match(new RegExp(`desde (que empezo |que comenzo |el inicio de )?(${MN}) hasta hoy`)))) {
+      const base = baseOf(MONTH_WORDS[em[2]]);
+      explicitWin = { from: `${base}-01`, to: today, label: { es: `desde que empezó ${em[2]} hasta hoy`, en: `since ${em[2]} began until today` } };
+    } else if ((em = q.match(new RegExp(`(?:del|de) (\\d{1,2}) al (\\d{1,2}) de (${MN})`)))) {
       const base = baseOf(MONTH_WORDS[em[3]]);
       explicitWin = { from: `${base}-${em[1].padStart(2, "0")}`, to: `${base}-${em[2].padStart(2, "0")}`, label: { es: `del ${em[1]} al ${em[2]} de ${em[3]}`, en: `${em[3]} ${em[1]} to ${em[2]}` } };
     } else if ((em = q.match(new RegExp(`(${MN}) (\\d{1,2}) (?:to|through|-) (\\d{1,2})`))) || (em = q.match(new RegExp(`from (\\d{1,2}) to (\\d{1,2}) (?:of )?(${MN})`)))) {
@@ -810,12 +1067,55 @@ function l04Door(pieces, q, lang, todayRaw) {
         const base = baseOf(MONTH_WORDS[fm[2]]);
         explicitWin = { from: `${base}-01`, to: addDays(addMonths(`${base}-01`, 1), -1), label: { es: fm[2], en: fm[2] } };
         forceSales = true;
+      } else if (/^(ayer|antier|anteayer|hoy|ayer|today|yesterday|la semana pasada|esta semana|el mes pasado|este mes|last week|this week|last month|this month)$/.test(bare)) {
+        // El fragmento que es SOLO una ventana («y ayer») es una
+        // pregunta de ventas sobre esa ventana: el fragmento
+        // nombra su tiempo (ejército, U2).
+        explicitWin = relativeWindow(bare, today);
+        forceSales = true;
+      } else {
+        // El fragmento mínimo con medida y mes («ganancia
+        // noviembre», «how much did i make en noviembre») pide
+        // esa medida en ese mes: no cae al total (ejército,
+        // clase N). Pero la ventana más fina manda: si la
+        // pregunta trae un marco que relativeWindow resuelve
+        // (el tercio del mes, «antes de», «desde»), ese marco
+        // es la ventana y el mes suelto no lo aplana al mes
+        // entero (cura del ejército en regresión, 2026-12-05).
+        const toks = bare.split(/\s+/).filter(Boolean);
+        const mm = bare.match(new RegExp(`(${MN})`));
+        // Con una clase nombrada («¿qué botas se vendieron en
+        // octubre?»), la pregunta es por el conjunto de esa
+        // clase en el mes, no por el dinero del mes: el
+        // fragmento de dinero cede a la puerta de conjuntos.
+        const catScoped = tokensOf(bare).some((t) => ["boot", "watch", "sneaker", "hat", "wallet", "cap", "belt"].includes(t));
+        if (mm && toks.length <= 7 && !relativeWindow(q, today) && !catScoped) {
+          const base = baseOf(MONTH_WORDS[mm[1]]);
+          if (/(ganancia|profit|gane|gano|make|made)/.test(bare)) {
+            explicitWin = { from: `${base}-01`, to: addDays(addMonths(`${base}-01`, 1), -1), label: { es: mm[1], en: mm[1] } };
+            forceProfit = true;
+          } else if (/(ventas|sales|vendi|vendio|saque|revenue)/.test(bare)) {
+            explicitWin = { from: `${base}-01`, to: addDays(addMonths(`${base}-01`, 1), -1), label: { es: mm[1], en: mm[1] } };
+            forceSales = true;
+          }
+        }
       }
     }
+    // Ninguna ventana de lectura pasa de hoy: el rango pedido
+    // que cruza hoy cierra en los datos de hoy.
+    if (explicitWin && explicitWin.to > today) explicitWin = { ...explicitWin, to: today };
   }
   const w = explicitWin ?? relativeWindow(q, today);
   if (!w) return null;
   const inW = (iso) => iso && iso >= w.from && iso <= w.to;
+  if (forceProfit) {
+    // La ganancia de la casa: sobre las ventas con precio, con
+    // el costo que la tarjeta trae (sin costo anotado, cero),
+    // la misma cuenta de la lectura de ganancia.
+    const set = sold.filter((p) => inW(p.soldOn) && p.saleCents != null);
+    const profit = set.reduce((a, p) => a + (p.saleCents - (p.costCents ?? 0)) * p.qty, 0);
+    return { family: "ganancia", text: `${L("Ganancia de", "Profit of")} ${w.label[lang]}: ${money(profit)}.` };
+  }
   const winLabel = `${w.label[lang]} (${longDay(w.from, lang)}${w.from !== w.to ? ` – ${longDay(w.to, lang)}` : ""})`;
   const salesFrame = forceSales || /(vend|sell|sold|cobr|collect|ingres|sales|revenue)/.test(q);
   const arrivalsFrame = /(lleg|arriv|recib|entraron|entradas|nuevo)/.test(q);
@@ -823,10 +1123,24 @@ function l04Door(pieces, q, lang, todayRaw) {
   if (salesFrame) {
     const set = sold.filter((p) => inW(p.soldOn));
     const total = set.reduce((a, p) => a + (p.saleCents ?? 0) * p.qty, 0);
+    const units = set.reduce((a, p) => a + p.qty, 0);
     const noPrice = set.filter((p) => p.saleCents == null);
-    out = { family: "ventas", text: `${L("Ventas de", "Sales of")} ${winLabel}: ${set.length} ${L("tarjetas", "cards")}, ${money(total)}${noPrice.length ? ` (${L("una sin precio anotado", "one with no price recorded")}: ${noPrice.map((p) => p.name).join(", ")})` : ""}.` };
+    out = { family: "ventas", text: `${L("Ventas de", "Sales of")} ${winLabel}: ${set.length} ${L("tarjetas", "cards")}, ${units} ${L("unidades", "units")}, ${money(total)}${noPrice.length ? ` (${L("una sin precio anotado", "one with no price recorded")}: ${noPrice.map((p) => p.name).join(", ")})` : ""}.` };
   } else if (arrivalsFrame) {
     const set = pieces.filter((p) => inW(p.receivedOn));
+    // El destino de lo que llegó en la ventana («¿las botas que
+    // llegaron el mes pasado ya se fueron?»): se contesta el
+    // estado de esas llegadas, no solo su lista (ejército, U8).
+    if (/(ya se fueron|se vendieron|ya salieron|se fueron|ya no estan|gone|already (left|sold))/.test(q) && set.length) {
+      const qT = new Set(tokensOf(q));
+      const scoped = set.filter((p) => tokensOf(p.category || "").some((t) => qT.has(t)));
+      const use = scoped.length ? scoped : set;
+      const names = [...new Set(use.map((p) => p.name))].join(", ");
+      const soldN = use.filter((p) => p.status === "sold" || p.wasSold).length;
+      if (soldN === use.length) return { family: "ventas", text: `${L("Lo que llegó en", "What arrived in")} ${winLabel}: ${names} — ${L("ya se vendieron", "they already sold")}.` };
+      const parts = [...new Set(use.map((p) => STATUS_WORD[es ? "es" : "en"][p.status]))].join(", ");
+      return { family: "ventas", text: `${L("Lo que llegó en", "What arrived in")} ${winLabel}: ${names} (${parts}).` };
+    }
     out = { family: "existencias", text: `${L("Llegadas de", "Arrivals of")} ${winLabel}: ${set.length} ${L("tarjetas", "cards")}${set.length ? `: ${[...new Set(set.map((p) => p.name))].join(", ")}` : ""}.` };
   }
   if (!out) return null;
@@ -922,6 +1236,26 @@ function l05Door(pieces, ads, q, lang) {
     : /(cuantas piezas|cuantas tarjetas|mas piezas|most pieces|how many pieces|how many cards)/.test(q) ? "count"
     : /(en mano|en el piso|tengo|on hand|on the floor|quedan)/.test(q) && !/(vend)/.test(q) ? "stockUnits"
     : "revenue";
+  // La parte sin vender del total que pasó: un porcentaje con
+  // sus dos cifras («¿qué porcentaje permanece sin vender?»)
+  // (ejército, U5).
+  if (/(porcentaje|por ciento|percent|%)/.test(q) && /(sin vender|no se ha vendido|permanece|queda|unsold|not sold|left)/.test(q)) {
+    const totalU = pieces.reduce((a, p) => a + p.qty, 0);
+    const unsoldU = pieces.filter((p) => p.status === "available" || p.status === "incoming").reduce((a, p) => a + p.qty, 0);
+    if (totalU) return { family: "nosemueve", text: `${L("Sin vender", "Unsold")}: ${unsoldU} ${L("de", "of")} ${totalU} ${L("unidades que pasaron por el piso", "units that passed through the floor")}, ${L("el", "the")} ${Math.round((unsoldU / totalU) * 100)}%.` };
+  }
+  // Lo más vendido, por su nombre de producto: la medida se
+  // nombra (unidades y dinero) (ejército, U3).
+  if (/(best seller|mas vendido|mejor vendido|lo que mas vendo|top seller|best selling|mas se vende|que mas vendo)/.test(q)) {
+    const byName = new Map();
+    for (const p of soldSet) {
+      const e = byName.get(p.name) || { units: 0, rev: 0, cards: 0 };
+      e.units += p.qty; e.rev += (p.saleCents ?? 0) * p.qty; e.cards += 1;
+      byName.set(p.name, e);
+    }
+    const top = [...byName.entries()].sort((a, b) => (b[1].units - a[1].units) || (b[1].rev - a[1].rev))[0];
+    if (top) return { family: "ventas", text: `${L("Lo más vendido es", "The best seller is")} ${top[0]}: ${money(top[1].rev)} ${L("en ventas", "in sales")} (${top[1].cards} ${L("tarjetas vendidas", "cards sold")}, ${top[1].units} ${L("unidades", "units")}).` };
+  }
   // Porcentaje de un miembro nombrado: el miembro mismo nombra su
   // dimensión cuando la pregunta no la nombra («¿qué parte de las
   // unidades en mano son tenis?»).
@@ -938,6 +1272,17 @@ function l05Door(pieces, ads, q, lang) {
       }
     }
     return null;
+  }
+  // El extremo de precio de lo vendido («lo más caro que
+  // vendí», «lo más barato»): la tarjeta extrema por su precio
+  // de venta, entre las que traen precio (ejército, U13).
+  if (/(mas caro|mas barato|most expensive|cheapest|priciest|highest priced|lowest priced)/.test(q) && /(vend|sold|sell)/.test(q)) {
+    const priced = soldSet.filter((p) => p.saleCents != null);
+    if (priced.length) {
+      const cheap = /(barato|cheapest|lowest)/.test(q);
+      const top = priced.reduce((a, p) => (cheap ? (p.saleCents < a.saleCents ? p : a) : (p.saleCents > a.saleCents ? p : a)));
+      return { family: "precios", text: `${top.name}: ${money(top.saleCents * top.qty)}.` };
+    }
   }
   if (!dim) return null;
   const measure = measureFor(dim);
@@ -993,6 +1338,7 @@ function l06Door(pieces, ads, q, lang, today) {
       { re: /(semana pasada|last week)/, make: () => { const w = relativeWindow("la semana pasada", today); return w && { ...w, es: "la semana pasada", en: "last week" }; } },
       { re: /(esta semana|this week)/, make: () => { const w = relativeWindow("esta semana", today); return w && { ...w, es: "esta semana", en: "this week" }; } },
       { re: /(mes pasado|last month)/, make: () => { const w = relativeWindow("el mes pasado", today); return w && { ...w, es: "el mes pasado", en: "last month" }; } },
+      { re: /(\bel pasado\b)/, make: () => { const w = relativeWindow("el mes pasado", today); return w && { ...w, es: "el mes pasado", en: "last month" }; } },
       { re: /(este mes|this month)/, make: () => { const w = relativeWindow("este mes", today); return w && { ...w, es: "este mes", en: "this month" }; } },
       { re: /(ano pasado|last year)/, make: () => { const w = relativeWindow("el ano pasado", today); return w && { ...w, es: "el año pasado", en: "last year" }; } },
       { re: /(este ano|this year)/, make: () => { const w = relativeWindow("este ano", today); return w && { ...w, es: "este año", en: "this year" }; } },
@@ -1009,7 +1355,7 @@ function l06Door(pieces, ads, q, lang, today) {
     const seen = new Set();
     return spots.map((s) => s.w).filter((w) => (seen.has(w.from) ? false : (seen.add(w.from), true)));
   };
-  const hasCmpFrame = /(vs|versus|contra|frente a|compara|compare|difference|diferencia|mas que|menos que|more than|less than|cuanto mas|cuanto menos|how much more|how much less|entre .* y |between )/;
+  const hasCmpFrame = /(vs|versus|contra|frente a|compara|compare|difference|diferencia|mas que|menos que|more than|less than|cuanto mas|cuanto menos|how much more|how much less|entre .* y |between |mejor|peor|mayor|menor|faster|slower|cheaper|better|worse|bigger|smaller|mas rapido|mas lento|mas caro|mas barato|lo mismo|the same|igual|iguales)/;
   // Crecimiento en porcentaje entre dos ventanas, de un miembro o
   // del total: se calcula solo si la base existe y es mayor que
   // cero; si la base falta, es frontera nombrada.
@@ -1045,6 +1391,18 @@ function l06Door(pieces, ads, q, lang, today) {
         const to = wins[0].to > wins[1].to ? wins[0].to : wins[1].to;
         const totalU = soldSet.filter((p) => p.soldOn && p.soldOn >= from && p.soldOn <= to).reduce((a, p) => a + (p.saleCents ?? 0) * p.qty, 0);
         return { family: "ventas", text: `${L("Entre", "Between")} ${L(wins[0].es, wins[0].en)} ${L("y", "and")} ${L(wins[1].es, wins[1].en)}: ${money(totalU)}.` };
+      }
+      // Con una clase nombrada, la comparación de períodos se
+      // acota a esa clase y cuenta sus tarjetas («¿vendí más
+      // botas este mes o el pasado?») (ejército, U6).
+      const qT2 = new Set(tokensOf(q));
+      const catT = ["boot", "watch", "sneaker", "hat", "wallet", "cap", "belt"].find((t) => qT2.has(t));
+      if (catT) {
+        const cnt = (w) => soldSet.filter((p) => p.soldOn && p.soldOn >= w.from && p.soldOn <= w.to && tokensOf(p.category).includes(catT)).length;
+        const va = cnt(wins[0]); const vb = cnt(wins[1]);
+        const catName = (pieces.find((p) => tokensOf(p.category).includes(catT)) || {}).category || catT;
+        const cardW = (n) => (n === 1 ? L("tarjeta", "card") : L("tarjetas", "cards"));
+        return { family: "ventas", text: `${catName}: ${L(wins[0].es, wins[0].en)} ${va} ${cardW(va)}, ${L(wins[1].es, wins[1].en)} ${vb} ${cardW(vb)}.` };
       }
       const profit = /(ganancia|ganancias|profit|margen|margin)/.test(q);
       const units = /(unidades|units)/.test(q);
@@ -1103,6 +1461,17 @@ function l06Door(pieces, ads, q, lang, today) {
       const values = [...new Set(base.map(d.val).filter(Boolean))];
       const hits = values.filter(valHit);
       if (hits.length >= 2) {
+        // La rotación también es una medida: «¿cuál se mueve
+        // más rápido?» compara los días medios a la venta de
+        // cada miembro (ejército, U6).
+        if (/(rapido|faster|fastest|mueven|mueve|rotan|rota|tardan|se mueve|moves)/.test(q)) {
+          const avg = (v) => { const t = soldSet.filter((p) => d.val(p) === v && p.receivedOn && p.soldOn); return t.length ? Math.round(t.reduce((a, p) => a + daysBetween(p.receivedOn, p.soldOn), 0) / t.length) : null; };
+          const aa = avg(hits[0]), ab = avg(hits[1]);
+          if (aa != null && ab != null && aa !== ab) {
+            const [wName, wAvg, lAvg] = aa < ab ? [hits[0], aa, ab] : [hits[1], ab, aa];
+            return { family: "rotacion", text: `${wName} ${L("se mueve más rápido", "moves faster")}: ${wAvg} ${L("días en promedio contra", "days on average against")} ${lAvg}.` };
+          }
+        }
         // La medida la nombra la pregunta: «qué se vende más»
         // cuenta unidades; «qué me deja más» lee la ganancia
         // (solo sobre ventas con costo, y la venta sin costo se
@@ -1132,6 +1501,40 @@ function l06Door(pieces, ads, q, lang, today) {
           const rev = (v) => soldSet.filter((p) => d.val(p) === v).reduce((a, p) => a + (p.saleCents ?? 0) * p.qty, 0);
           return { family: d.fam, text: cmpText(hits[0], rev(hits[0]), hits[1], rev(hits[1]), money) };
         }
+      }
+    }
+  }
+  // El grupo contra el miembro: «en persona o por internet» —
+  // internet es el resto de los canales con red, sumados
+  // (ejército, U6; la clase D servía un solo lado).
+  if (/(internet|en linea|online)/.test(q) && /(en persona|in person)/.test(q) && /(gano|gana|vende|vendo|deja|sales|sell|more|mas)/.test(q)) {
+    const inPerson = soldSet.filter((p) => fold(p.channel || "") === "in person");
+    const online = soldSet.filter((p) => p.channel && fold(p.channel) !== "in person");
+    const sum = (l) => l.reduce((a, p) => a + (p.saleCents ?? 0) * p.qty, 0);
+    const chans = [...new Set(online.map((p) => p.channel))].join(", ");
+    return { family: "canales", text: `${L("Por internet", "Online")} (${chans}): ${money(sum(online))}. ${L("En persona", "In person")}: ${money(sum(inPerson))}.` };
+  }
+  // Un miembro de la comparación que no existe en el piso («el
+  // reloj de bolsillo»): la clase vacía se declara vacía, no se
+  // rellena con otra tarjeta (ejército, U6).
+  if (/( o | or )/.test(q) && /(dejo|deja|mas|more|which|cual)/.test(q)) {
+    const qT = new Set(tokensOf(q));
+    const CAT_T = new Set(["boot", "watch", "sneaker", "hat", "wallet", "cap", "belt"]);
+    const catHit = [...qT].find((t) => CAT_T.has(t));
+    if (catHit) {
+      const parts = q.split(/ o | or /);
+      const STOP = new Set(["el", "la", "de", "del", "cual", "que", "me", "mi", "es", "un", "una", "the", "of", "en", "y", "por", "con", "se", "lo", "las", "los", "le", "dejo", "dejó", "mas", "more", "which", "did", "does"]);
+      const sideWords = (s) => s.replace(/[¿?¡!.,]/g, "").split(/\s+/).filter((w) => w.length >= 3 && !STOP.has(w) && !CAT_T.has(TOKEN_CANON[w] ?? w));
+      const known = (s) => { const st = new Set(tokensOf(s)); return pieces.some((p) => [p.name, p.brand, p.source, p.channel, p.clientName, p.subcategory].some((v) => v && tokensOf(v).some((t) => st.has(t)))); };
+      const emptySide = parts.find((s) => sideWords(s).length >= 1 && !known(s));
+      const knownSide = parts.find((s) => known(s));
+      if (emptySide && knownSide) {
+        const set = soldSet.filter((p) => tokensOf(p.category).includes(catHit));
+        const profitMode = /(deja|dejo|dejan|dejaron|profit|ganancia|neto)/.test(q);
+        const val = profitMode ? set.reduce((a, p) => a + (p.costCents > 0 && p.saleCents != null ? (p.saleCents - p.costCents) * p.qty : 0), 0) : set.reduce((a, p) => a + (p.saleCents ?? 0) * p.qty, 0);
+        const phrase = sideWords(emptySide).join(" ");
+        const catName = set.length ? set[0].category : catHit;
+        return { family: profitMode ? "ganancia" : "ventas", text: `${L("De", "Of")} ${phrase}: ${L("no hay ninguna tarjeta de esa clase en el piso", "there is no card of that kind on the floor")}. ${L("La clase que sí hay", "The class that does exist")} (${catName}) ${profitMode ? L("dejó", "left") : L("vendió", "sold")} ${money(val)}.` };
       }
     }
   }
@@ -1320,9 +1723,30 @@ function l07Door(pieces, q, lang) {
       const p = soldDated[0];
       return { family: "pieza", text: `${p.name}: ${money((p.saleCents ?? 0) * p.qty)}, ${L("el", "on")} ${longDay(p.soldOn, lang)}.` };
     }
-    if (soldDated.length && !registryFrame && /(ultima venta|last sale|venta mas reciente|most recent sale)/.test(q)) {
+    if (soldDated.length && !registryFrame && /(ultima venta|last sale|venta mas reciente|most recent sale|ultimo que se llevaron|ultima que se llevaron|lo ultimo que salio|last thing that left)/.test(q)) {
       const p = soldDated[soldDated.length - 1];
       return { family: "pieza", text: `${p.name}: ${money((p.saleCents ?? 0) * p.qty)}, ${L("el", "on")} ${longDay(p.soldOn, lang)}.` };
+    }
+    // La primera y la última LLEGADA del piso, en voz de la
+    // calle («lo primero que me llegó», «lo último que me
+    // trajeron»): el historial también cuenta llegadas
+    // (ejército, U1 y U8).
+    const arrived = pieces.filter((p) => p.receivedOn).sort((a, b) => (a.receivedOn < b.receivedOn ? -1 : 1));
+    if (arrived.length && !registryFrame && /(primero que me llego|primera llegada|first arrival|que me llego primero|lo primero que llego)/.test(q)) {
+      const p = arrived[0];
+      return { family: "pieza", text: `${p.name}: ${L("llegó el", "arrived on")} ${longDay(p.receivedOn, lang)}.` };
+    }
+    if (arrived.length && !registryFrame && /(ultimo que me trajeron|ultima llegada|last arrival|lo ultimo que llego|ultimo que llego)/.test(q)) {
+      const p = arrived[arrived.length - 1];
+      return { family: "pieza", text: `${p.name}: ${L("llegó el", "arrived on")} ${longDay(p.receivedOn, lang)}.` };
+    }
+    // ¿Desde cuándo vendo? El principio del historial guardado:
+    // la venta más vieja y la llegada más vieja, cada una con su
+    // nombre (ejército, clase K).
+    if (soldDated.length && /(desde cuando vendo|desde cuando estoy|cuando empece|cuando comence|when did i start|how long have i been selling|desde cuando estoy en esto)/.test(q)) {
+      const first = soldDated[0];
+      const arr = arrived.length ? arrived[0] : null;
+      return { family: "ventas", text: `${L("Vendes desde el", "You have been selling since")} ${longDay(first.soldOn, lang)} (${L("la venta más vieja guardada", "the oldest recorded sale")}: ${first.name})${arr ? `; ${L("la llegada más vieja es del", "the oldest arrival is from")} ${longDay(arr.receivedOn, lang)} (${arr.name})` : ""}.` };
     }
     if (soldDated.length >= 2 && /(primero|first|antes|before)/.test(q) && /(vend|sold|sell)/.test(q)) {
       const qT = new Set(tokensOf(q));
@@ -1336,7 +1760,7 @@ function l07Door(pieces, q, lang) {
     }
   }
   // Regalos anotados en las notas.
-  if (/(regal|gift)/.test(q) && /(que|salio|di |gave|which|what)/.test(q)) {
+  if (/(como regalo|de regalo|en regalo|regalaste|regale|regalaron|regalado|regalada|se regalo|fue regalo|gifted|was a gift|gave away)/.test(q) && /(que|salio|di |gave|which|what)/.test(q)) {
     const gifts = pieces.filter((p) => /(gift|regal)/i.test(p.notes || ""));
     if (gifts.length) return { family: "existencias", text: `${names(gifts)}.` };
   }
@@ -1360,6 +1784,145 @@ function l08Door(pieces, ads, q, lang) {
   const es = lang === "es";
   const L = (a, b) => (es ? a : b);
   const soldSet = pieces.filter((p) => p.status === "sold" || p.wasSold);
+  // «En la calle» es lo que viene en camino, a costo
+  // (ejército, U8).
+  if (/(en la calle|on the street)/.test(q)) {
+    const way = pieces.filter((p) => p.status === "incoming");
+    const total = way.reduce((a, p) => a + p.costCents * p.qty, 0);
+    const units = way.reduce((a, p) => a + p.qty, 0);
+    return { family: "capital", text: `${L("En la calle (en camino)", "On the street (incoming)")}: ${money(total)} ${L("a costo", "at cost")}, ${units} ${L("unidades", "units")}.` };
+  }
+  // «¿Dónde está el dinero que falta?»: premisa falsa con
+  // cifras guardadas; se contesta con las cuentas, no con los
+  // campos que faltan a las tarjetas (ejército, clase M).
+  if (/(dinero que falta|falta dinero|plata que falta|missing money|dinero perdido)/.test(q)) {
+    const priced = soldSet.filter((p) => p.saleCents != null);
+    const rev = priced.reduce((a, p) => a + p.saleCents * p.qty, 0);
+    const profit = priced.reduce((a, p) => a + (p.saleCents - (p.costCents ?? 0)) * p.qty, 0);
+    return { family: "ventas", text: `${L("No hay dinero faltante en las cuentas: las ventas suman", "There is no missing money in the accounts: sales total")} ${money(rev)} ${L("y la ganancia", "and the profit")} ${money(profit)}.` };
+  }
+  // El ROI no es un dato guardado: su lectura en esta casa es
+  // el margen, dado como margen (ejército, U15).
+  if (/\broi\b|retorno de inversion|return on investment/.test(q)) {
+    const costed = soldSet.filter((p) => p.saleCents != null && p.costCents > 0);
+    const base = costed.reduce((a, p) => a + p.saleCents * p.qty, 0);
+    const profit = costed.reduce((a, p) => a + (p.saleCents - p.costCents) * p.qty, 0);
+    const pct = base ? Math.round((profit / base) * 100) : 0;
+    return { family: "ganancia", text: `${L("El programa no guarda un ROI con ese nombre; su lectura es el margen: ganancia", "The program does not record an ROI by that name; its reading is the margin: profit")} ${money(profit)}, ${pct}% ${L("sobre las ventas con costo", "over the costed sales")}.` };
+  }
+  // Sin SKU en las tarjetas: «el más rentable» es la pieza con
+  // más ganancia, nombrada como pieza (ejército, U15).
+  if (/\bsku\b/.test(q) || (/(mas rentable|most profitable)/.test(q) && /(pieza|producto|item|tarjeta)/.test(q))) {
+    const costed = soldSet.filter((p) => p.saleCents != null && p.costCents > 0).map((p) => ({ p, pr: (p.saleCents - p.costCents) * p.qty })).sort((a, b) => b.pr - a.pr);
+    if (costed.length) return { family: "ganancia", text: `${L("No hay SKU en las tarjetas; por ganancia, la pieza más rentable es", "There are no SKUs on the cards; by profit, the most profitable piece is")} ${costed[0].p.name}: ${money(costed[0].pr)}.` };
+  }
+  // La ganancia de un conjunto nombrado por su clase o su
+  // dimensión («las botas de la paca cuánto me dejaron»):
+  // tarjeta por tarjeta con su cobro, su costo y su resto
+  // (ejército, clase B).
+  {
+    const qT = new Set(tokensOf(q));
+    const fullName = pieces.some((p) => { const nt = tokensOf(p.name); return nt.length >= 2 && nt.every((t) => qT.has(t)); });
+    const profitFrame = /(dejaron|dejo|dejaste|deja)/.test(q);
+    const collectFrame = /(cobre|cobraron|cobro|saque|sacaron|sacaste)/.test(q);
+    if (!fullName && (profitFrame || collectFrame)) {
+      let pool = soldSet;
+      let scoped = false;
+      // El alcance que identifica UNA venta (su comprador, o su
+      // día) no define un conjunto: define esa tarjeta, y su
+      // campo es de la puerta de la tarjeta. El alcance por
+      // clase, fuente, canal o marca define un grupo aunque el
+      // grupo quede en una sola tarjeta («las botas de la paca»
+      // es la lectura del dinero de ese grupo) (cura del
+      // ejército en regresión, 2026-12-05).
+      let cardScoped = false;
+      const catT = ["boot", "watch", "sneaker", "hat", "wallet", "cap", "belt"].find((t) => qT.has(t));
+      if (catT) { pool = pool.filter((p) => tokensOf(p.category).includes(catT)); scoped = true; }
+      for (const field of ["source", "channel", "clientName", "brand"]) {
+        const hit = [...new Set(pieces.map((p) => p[field]).filter(Boolean))].find((v) => tokensOf(v).every((t) => qT.has(t)));
+        if (hit) { pool = pool.filter((p) => p[field] === hit); scoped = true; if (field === "clientName") cardScoped = true; }
+      }
+      if (scoped && pool.length) {
+        const MN2 = Object.keys(MONTH_WORDS).join("|");
+        const dayM = q.match(new RegExp(`(?:del|de) (\\d{1,2})(?: de (${MN2}))?`)) || q.match(new RegExp(`(?:${MN2}) (\\d{1,2})`));
+        if (dayM) {
+          const dN = Number(dayM[1]);
+          const narrowed = pool.filter((p) => p.soldOn && Number(p.soldOn.slice(8, 10)) === dN && (!dayM[2] || !MONTH_WORDS[dayM[2]] || Number(p.soldOn.slice(5, 7)) === MONTH_WORDS[dayM[2]]));
+          if (narrowed.length && narrowed.length < pool.length) { pool = narrowed; cardScoped = true; }
+        }
+      }
+      if (scoped && pool.length && !(pool.length === 1 && cardScoped)) {
+        // La lectura de un conjunto nombra su conteo, como
+        // todas las lecturas de conjunto de la casa.
+        const header = `${pool.length} ${L("tarjetas", "cards")}, ${pool.reduce((a, p) => a + p.qty, 0)} ${L("unidades", "units")}. `;
+        // Con marco de cobro («¿cuánto cobré por las botas?»,
+        // la corrección de Omar), la lectura es lo cobrado,
+        // tarjeta por tarjeta y su total: familia ventas.
+        if (collectFrame && !profitFrame) {
+          const total = pool.reduce((a, p) => a + (p.saleCents ?? 0) * p.qty, 0);
+          const lines = pool.map((p) => `${p.name}: ${L("cobró", "collected")} ${p.saleCents != null ? money(p.saleCents * p.qty) : L("sin cobro anotado", "no charge recorded")}.`);
+          return { family: "ventas", text: `${header}${lines.join(" ")} ${L("Total cobrado", "Total collected")}: ${money(total)}.` };
+        }
+        const lines = pool.map((p) => `${p.name}: ${L("cobró", "collected")} ${p.saleCents != null ? money(p.saleCents * p.qty) : "—"}, ${L("costó", "cost")} ${money(p.costCents * p.qty)}, ${L("dejó", "left")} ${p.saleCents != null && p.costCents > 0 ? money((p.saleCents - p.costCents) * p.qty) : L("sin costo anotado", "no recorded cost")}.`);
+        return { family: "ganancia", text: header + lines.join(" ") };
+      }
+    }
+  }
+  // Lo que tengo en mano, preguntado entero: unidades, costo y
+  // precio pedido en una sola respuesta (ejército, clase Ñ).
+  if (/(en mano|on hand)/.test(q) && /(vale|valen|worth)/.test(q) && /(costo|cost|cuesta|costó)/.test(q)) {
+    const hand = pieces.filter((p) => p.status === "available");
+    const units = hand.reduce((a, p) => a + p.qty, 0);
+    const cost = hand.reduce((a, p) => a + p.costCents * p.qty, 0);
+    const priced = hand.filter((p) => p.askCents > 0);
+    const askSum = priced.reduce((a, p) => a + p.askCents * p.qty, 0);
+    const unpriced = [...new Set(hand.filter((p) => !(p.askCents > 0)).map((p) => p.name))];
+    return { family: "capital", text: `${L("En mano", "On hand")}: ${units} ${L("unidades", "units")}. ${L("A costo", "At cost")}: ${money(cost)}. ${L("A precio pedido", "At asking")}: ${money(askSum)}${unpriced.length ? ` (${unpriced.join(", ")} ${L("sin precio pedido", "with no asking price")})` : ""}.` };
+  }
+  // El inventario a precio retail: lo en mano con precio, y la
+  // pieza sin precio nombrada fuera (ejército, U15).
+  if (/(retail|a precio pedido|at asking)/.test(q) && /(inventario|en mano|on hand|inventory)/.test(q)) {
+    const hand = pieces.filter((p) => p.status === "available");
+    const priced = hand.filter((p) => p.askCents > 0);
+    const sum = priced.reduce((a, p) => a + p.askCents * p.qty, 0);
+    const unpriced = [...new Set(hand.filter((p) => !(p.askCents > 0)).map((p) => p.name))];
+    return { family: "precios", text: `${L("A precio pedido, lo que tienes en mano vale", "At asking price, what you hold is worth")} ${money(sum)}${unpriced.length ? ` (${unpriced.join(", ")} ${L("sin precio pedido", "with no asking price")})` : ""}.` };
+  }
+  // El costo promedio por unidad: el costo del conjunto entre
+  // sus unidades (ejército, clase M: lo robaba una regla de la
+  // bandeja con un ejemplo ajeno).
+  if (/(costo promedio|promedio por unidad|average cost|cost per unit|promedio de costo)/.test(q)) {
+    const handScope = /(disponible|available|en mano|on hand)/.test(q);
+    const set = handScope ? pieces.filter((p) => p.status === "available") : pieces;
+    const units = set.reduce((a, p) => a + p.qty, 0);
+    const total = set.reduce((a, p) => a + p.costCents * p.qty, 0);
+    if (units) return { family: "precios", text: `${L("Costo promedio por unidad", "Average cost per unit")}${handScope ? L(" en mano", " on hand") : ""}: ${money(Math.round(total / units))} (${money(total)} ${L("entre", "over")} ${units} ${L("unidades", "units")}).` };
+  }
+  // Las ventas que cobraron por debajo del precio pedido, con
+  // su diferencia (ejército, U5).
+  if (((/(inferior|por debajo|below|menos del|less than)/.test(q) && /(precio pedido|asking)/.test(q)) || (/(que ventas|which sales|cuales|que piezas)/.test(q) && /(precio pedido|asking)/.test(q) && /(diferen|inferior|menos|rebaj|cut)/.test(q)))) {
+    const cuts = soldSet.filter((p) => p.saleCents != null && p.askCents > p.saleCents);
+    if (cuts.length) return { family: "precios", text: cuts.map((p) => `${p.name}: ${L("pedía", "asked")} ${money(p.askCents)}, ${L("cobró", "collected")} ${money(p.saleCents)}, ${L("diferencia", "difference")} ${money(p.askCents - p.saleCents)}${p.qty > 1 ? ` ${L("por unidad", "per unit")}` : ""}`).join("; ") + "." };
+  }
+  // El ticket promedio de las ventas con precio (ejército, U5).
+  if (/(ticket promedio|promedio por venta|average ticket|average sale|venta promedio)/.test(q)) {
+    const priced = soldSet.filter((p) => p.saleCents != null);
+    const rev = priced.reduce((a, p) => a + p.saleCents * p.qty, 0);
+    if (priced.length) return { family: "precios", text: `${L("Ticket promedio", "Average ticket")}: ${money(Math.round(rev / priced.length))} ${L("por tarjeta con precio", "per priced card")} (${priced.length} ${L("tarjetas", "cards")}, ${money(rev)}).` };
+  }
+  // ¿Me alcanza? La comparación de una cifra pedida contra la
+  // base nombrada (lo ganado, lo vendido) sale de las cuentas
+  // guardadas; el consejo de gasto no (ejército, U12).
+  if (/(alcanza|alcanzar|me da para|puedo pagar|can i afford|afford)/.test(q)) {
+    const amtM = q.match(/\$\s?(\d+(?:[.,]\d+)?)/) || q.match(/(\d+(?:[.,]\d+)?)\s*(dolares|dollars|pesos)/);
+    if (amtM) {
+      const amt = Math.round(parseFloat(amtM[1].replace(",", ".")) * 100);
+      const profitBase = /(gane|ganancia|ganado|profit|earned|lo que gane|de lo ganado)/.test(q);
+      const priced = soldSet.filter((p) => p.saleCents != null);
+      const base = profitBase ? priced.reduce((a, p) => a + (p.saleCents - (p.costCents ?? 0)) * p.qty, 0) : priced.reduce((a, p) => a + p.saleCents * p.qty, 0);
+      return { family: profitBase ? "ganancia" : "ventas", text: `${profitBase ? L("De lo que ganaste", "From what you earned") : L("De lo que vendiste", "From what you sold")} (${money(base)}), ${L("los", "the")} ${money(amt)} ${base >= amt ? L("sí alcanzan", "are covered") : L("no alcanzan", "are not covered")}.` };
+    }
+  }
   // La ganancia en ropa de resta: «¿cuánto me quedó de lo vendido
   // después de descontar lo que me costó?»
   if (/(descontar|subtract|me quedo|quedo de|was left|left from)/.test(q) && /(costo|cost|mercancia|merchandise)/.test(q) && /(vend|sold)/.test(q)) {
@@ -1549,6 +2112,16 @@ function l09Door(pieces, q, lang, today) {
       }
     }
   }
+  // Lo parado en voz de la calle («¿hay algo que lleve mucho
+  // tiempo sin que nadie lo quiera?»): la misma lectura
+  // nosemueve, ordenada por antigüedad, con la tarjeta sin
+  // fecha declarada al final (ejército, U8).
+  if (/(lleve mucho tiempo|mucho tiempo sin|nadie lo quiere|nadie lo ha querido|hace mucho que|long time without|no one wants|sin que nadie)/.test(q) && !hasFilter) {
+    const sorted = [...onFloor].sort((a, b) => (a.receivedOn ?? "9999") < (b.receivedOn ?? "9999") ? -1 : 1);
+    const onFloorUnits = onFloor.reduce((a, p) => a + p.qty, 0);
+    const undated = onFloor.filter((p) => !p.receivedOn);
+    return { family: "nosemueve", text: `${onFloor.length} ${L("tarjetas", "cards")}, ${onFloorUnits} ${L("unidades", "units")}: ${names(sorted)}${undated.length ? ` (${undated.map((p) => p.name).join(", ")}: ${L("sin fecha de llegada, no se le puede contar el tiempo", "no arrival date, its time cannot be counted")})` : ""}.` };
+  }
   // Lo que no se ha vendido, sin filtro: la lectura nosemueve.
   if (/(no se ha vendido|no se han vendido|not sold yet|has not sold|have not sold|sin vender|unsold|no se han movido|have not moved|todavia no se vende|has not sold yet)/.test(q) && !hasFilter) {
     if (/(contando|counting|cuantas tarjetas|how many cards)/.test(q)) {
@@ -1694,7 +2267,13 @@ function l10Door(pieces, ads, q, lang) {
       return { family: "anuncios", text: `${money(sum)}.` };
     }
     if (/(este mes|this month)/.test(q)) return { family: "anuncios", text: `${money(total)}.` };
-    if (!named.length) return { family: "anuncios", text: `${money(total)}.` };
+    if (!named.length) {
+      // La cadena pide también las piezas («¿cuánto gasté en
+      // anuncios y en qué piezas?»): el total con su desglose
+      // (ejército, clase Ñ).
+      if (/(en que piezas|en que productos|on what|which pieces|which products|en cuales)/.test(q)) return { family: "anuncios", text: `${money(total)} ${L("en anuncios", "on ads")}: ${ads.map((a) => `${a.product} ${money(a.spentCents)}`).join(", ")}.` };
+      return { family: "anuncios", text: `${money(total)}.` };
+    }
   }
   return null;
 }
@@ -1711,6 +2290,16 @@ function l11Door(pieces, q, lang) {
   // («que no sean de Temu») no es la lectura de esa dimensión:
   // lo computa el conjunto complementario de L03 (cacería, E).
   if (/(que no sea|que no sean|no sean de|no son de|that are not|that is not|not from)/.test(q)) return null;
+  // La ganancia de un conjunto nombrado por su dimensión o su
+  // clase («las botas de la paca cuánto me dejaron») es una
+  // lectura del dinero, no de la dimensión: cede ante L08
+  // (cacería del ejército, clase B).
+  if (/(dejaron|dejo|dejaste|deja|ganancia|profit|neto)/.test(q) && !/(contra|versus|\bvs\b)/.test(q)) return null;
+  // «En persona o por internet» compara el canal presencial
+  // contra el grupo entero de canales con red: es una
+  // comparación de grupos y la sirve L06, no el canal solo
+  // (ejército, U6).
+  if (/(internet|online|en linea)/.test(q) && /(en persona|in person)/.test(q)) return null;
   const soldSet = pieces.filter((p) => (p.status === "sold" || p.wasSold) && p.saleCents != null);
   const floorSet = pieces.filter((p) => p.status === "available" || p.status === "incoming");
   const qT = new Set(tokensOf(q));
@@ -1749,10 +2338,28 @@ function l11Door(pieces, q, lang) {
     const pieceNamed = pieces.some((p) => { const nt = tokensOf(p.name); return nt.length >= 2 && nt.every((t) => qT.has(t)); }) || hasCat;
     if (!pieceNamed && !/(envio|delivery|tarjeta|card|cuando|when|fecha|date)/.test(q) && /(cuanto.*compro|cuanto.*ha comprado|how much.*bought|how much.*buy|compro|bought|ha comprado|has bought)/.test(q)) return { family: "clientes", text: `${client}: ${money(sumSale(mine))}.` };
   }
+  // La compra repetida de una persona (cacería del ejército,
+  // clase K): la persona se resuelve por su nombre o por la
+  // pieza que compró («la señora de la cartera»), y se listan
+  // todas sus compras.
+  if (/(ha vuelto|volvio|vuelto|otra vez|algo mas|de nuevo|bought again|comprado .* mas)/.test(q) && /(compr|bought|buy)/.test(q)) {
+    let who = client;
+    if (!who) {
+      const catSold = soldSet.filter((p) => tokensOf(p.category || "").some((t) => qT.has(t)));
+      const cs = [...new Set(catSold.map((p) => p.clientName).filter(Boolean))];
+      if (cs.length === 1) who = cs[0];
+    }
+    if (who) {
+      const mine = soldSet.filter((p) => p.clientName === who).sort((a, b) => (a.soldOn || "").localeCompare(b.soldOn || ""));
+      const parts = mine.map((p) => `${p.name} (${money(p.saleCents * p.qty)})`);
+      return { family: "clientes", text: `${who} ${L("compró", "bought")} ${mine.length} ${L("veces", "times")}: ${parts.join(", ")}.` };
+    }
+  }
   if (/(mejor cliente|best client|mas me ha comprado|bought the most)/.test(q)) {
     const by = clients.map((c) => [c, sumSale(soldSet.filter((p) => p.clientName === c))]).sort((a, b) => b[1] - a[1]);
     if (by.length) return { family: "clientes", text: `${by[0][0]}: ${money(by[0][1])}.` };
   }
+  if (/(cuantas personas|cuanta gente|how many people)/.test(q) && /(compr|bought|buy)/.test(q)) return { family: "clientes", text: `${clients.length} ${L("personas", "people")}: ${clients.join(", ")}.` };
   if (/(cuantos clientes|how many clients)/.test(q)) return { family: "clientes", text: `${clients.length}.` };
   if (/(que clientes|which clients|clientes me han comprado|clients have bought)/.test(q) && !/(escritos|written|aparecen|appear)/.test(q)) return { family: "clientes", text: `${clients.join(", ")}.` };
   // --- Fuente ---
@@ -1778,6 +2385,25 @@ function l11Door(pieces, q, lang) {
   if (/(del piso|on the floor|en el piso)/.test(q) && /(lugar|place)/.test(q) && /(no tienen|no trae|have no|no place|without)/.test(q)) {
     const set = floorSet.filter((p) => !p.place);
     return { family: "existencias", text: `${set.length} ${L("tarjetas", "cards")}: ${[...new Set(set.map((p) => p.name))].join(", ")}.` };
+  }
+  // --- Qué hay en un lugar («¿eso que tengo guardado en el
+  // carro qué es?»): la lista de ese lugar (ejército, U4) ---
+  if (/(que es|que hay|que tengo|what is|what do i have)/.test(q) && !/(cuanto|cuantas|cuantos|how much|how many)/.test(q)) {
+    const place = /(carro|\bcar\b)/.test(q) ? "car" : /(en casa|at home|\bcasa\b|\bhome\b)/.test(q) ? "home" : null;
+    if (place) {
+      const set = pieces.filter((p) => p.place === place && (p.status === "available" || p.status === "incoming"));
+      if (set.length) return { family: "existencias", text: `${L(place === "car" ? "En el carro" : "En casa", place === "car" ? "In the car" : "At home")}: ${set.map((p) => `${p.name} (${p.qty} ${L("unidades", "units")})`).join(", ")}.` };
+    }
+  }
+  // --- La procedencia que ninguna tarjeta trae («aquello que
+  // me trajo mi hijo»): la ausencia se declara, no se asigna
+  // (cacería del ejército, clase K) ---
+  {
+    const kin = q.match(/\b(hijo|hija|hermano|hermana|esposo|esposa|sobrino|sobrina|primo|prima|tio|tia|mama|papa|son|daughter|brother|sister|husband|wife|nephew|niece|cousin|uncle|aunt)\b/);
+    if (kin && /(trajo|trajeron|regalo|regalaron|brought|gave me|gift from)/.test(q)) {
+      const mentioned = pieces.some((p) => [p.source, p.clientName, p.notes, p.name].some((v) => v && fold(v).includes(kin[1])));
+      if (!mentioned) return { family: "fuentes", text: L(`Ninguna tarjeta dice que te la trajo tu ${kin[1]}: esa procedencia no está en el piso.`, `No card says your ${kin[1]} brought it: that origin is not on the floor.`) };
+    }
   }
   // --- El campo de dimensión de una tarjeta nombrada ---
   {
@@ -2045,6 +2671,14 @@ function l14Door(texts, parseLooseText, q, lang) {
 function l15Door(docs, q, lang) {
   const es = lang === "es";
   const L = (a, b) => (es ? a : b);
+  // Un promedio sobre el piso (costo promedio por unidad) es una
+  // lectura del dinero, no una regla de la bandeja: cede ante L08
+  // (cacería del ejército, clase M).
+  if (/(promedio|average)/.test(q) && /(costo|precio|unidad|unit|cost|price)/.test(q)) return null;
+  // «¿Tengo algo repetido?» pregunta por las tarjetas del piso, no
+  // por los duplicados dentro de una lista: cede ante el censo
+  // (cacería del ejército, clase M).
+  if (/(duplicad|repetid|duplicate|repeated)/.test(q) && /(tengo|en el piso|en mi piso|mis tarjetas|my cards)/.test(q) && !/(lista|list|bandeja|tray|linea|line|pegad|past)/.test(q)) return null;
   // --- Las reglas de la bandeja, asentadas ---
   if (/(- sold|sold sin fecha|template|plantilla)/.test(q) && /(venta|sale|es|is|cuenta|count|clase|kind|entra|land)/.test(q)) {
     return { family: "pieza", text: L("Un «- Sold» sin fecha es texto de plantilla, no es una venta: la fila entra como existencia (stock).", "A bare '- Sold' with no date is template text, not a sale: the row lands as stock.") };
@@ -2245,6 +2879,15 @@ function l16Door(pieces, ads, q, lang) {
 function l17Door(state, q, lang) {
   const es = lang === "es";
   const L = (a, b) => (es ? a : b);
+  // Dónde vive el inventario (¿en la nube o en el teléfono?) se
+  // contesta con la lectura de sincronización: es el estado
+  // operativo del dato, no su lugar físico fuera de la app
+  // (cacería del ejército, U15).
+  if (/(en la nube|en el telefono|in the cloud|on (the|my) phone|donde se guarda|donde vive)/.test(q) && /(inventario|datos|data|inventory)/.test(q)) {
+    const day = state.sync.lastSynced.slice(0, 10);
+    const errPart = state.sync.error ? `${state.sync.error}` : L("sin error", "no error");
+    return { family: "estado", text: L(`Tu inventario vive en tu piso y se sincroniza: ${state.sync.pending} pendientes, última sincronización el ${day}, ${errPart}.`, `Your inventory lives on your floor and syncs: ${state.sync.pending} pending, last sync on ${day}, ${errPart}.`) };
+  }
   if (/(cuando cambiare|cuando voy a cambiar|when will i change|when will .* change|going to change|voy a cambiar|por que elegi|por que escogi|why did i choose|why did i pick|por que|why|salvara|va a salvar|save me|creare|will i create|will .* create|servidor|server|nube|cloud|correo|email|borre|deleted|quien|who restored|antes del primer|before the first|ultima vez|last time|last load|cuando cargue|que dia cargue|what day did i load|semana pasada|last week)/.test(q)) return null;
   if (/(instale|install|installed|instalacion|installation)/.test(q)) {
     return { family: "frontera", text: L("el día de instalación no es un dato que el programa guarde", "the installation day is not a datum the program keeps") + "." };
@@ -2433,9 +3076,12 @@ function l20Door(q, lang) {
 }
 
 function answerLogicRaw({ pieces, ads, state, texts, docs, question, lang, today: todayRaw }) {
-  const readers = { parseLooseText };
+    const readers = { parseLooseText };
     const today = typeof todayRaw === "string" ? todayRaw : isoOf(todayRaw.getTime());
-    const q = fold(question);
+    // La frase entra por su forma humana: primero manda la
+    // corrección dentro de la frase (clase J del ejército) y luego
+    // el error de dedo se pliega contra el vocabulario (clase O).
+    const q = fixTypos(applyCorrection(fold(question)), pieces);
     // (a) Puerta de estado visible (L17): solo lee el estado
     // guardado, nunca secretos.
     if (state) {
@@ -2529,12 +3175,136 @@ function answerLogicRaw({ pieces, ads, state, texts, docs, question, lang, today
     // (a3) L03 · Conjuntos y filtros de piezas.
     const setDoor = l03Door(pieces, q, lang);
     if (setDoor) return setDoor;
-    // (b) El piso lo responde el motor de familias de la 1.15.0.
-    const a = askInventory(pieces, ads, question, { lang, today: todayRaw });
+    // Una referencia demostrativa («las de…», «el de…», «ese») con
+    // un marco de campo y ninguna tarjeta resuelta pide el nombre:
+    // es la aclaración honesta de la casa, no un silencio
+    // (cacería del ejército, clase P).
+    if (/(las de|el de|la de|los de|ese |esa |aquel|aquella|the one)/.test(q) && /(cuanto|cuesta|cuestan|costo|saque|cobre|precio|how much|cost|price)/.test(q)) {
+      return { family: "unknown", text: lang === "es" ? "¿De qué pieza? Nómbrala como está en su tarjeta y te digo su costo, su llegada o su venta." : "Which piece? Name it as it is on its card and I will tell you its cost, its arrival or its sale." };
+    }
+    // (b) El piso lo responde el motor de familias de la 1.15.0,
+    // con la frase ya corregida y plegada, como la leyeron las
+    // puertas de esta casa.
+    const a = askInventory(pieces, ads, q, { lang, today: todayRaw });
     return { family: a.family, text: a.text, pieceIds: a.pieceIds, desk: a.desk };
     // (c) Lo que no cabe cae en la frontera general de ask.ts
     //     (familias frontera / unknown), sin inventar respuesta.
 }
+
+// PROTECT_WORDS (cura del ejército, 2026-12-05): el vocabulario
+// propio del motor, cosechado de sus literales (las palabras con
+// las que escucha y con las que contesta). Una palabra de esta
+// lista NUNCA se «corrige»: el corrector de errores de dedo solo
+// puede tocar palabras que la casa no conoce de ninguna manera.
+// Nace de la clase probada en la regresión: «tema» se reescribía
+// como «temu», «bought» como «brought», «least» como «last»,
+// «list» como «last», «date» como «dame», «seis» como «sells».
+const PROTECT_WORDS = new Set([
+"about","abre","abril","abs","acciones","accounts","aclaro","acomodar","across","actions","actual","addmonths",
+"ads","adson","advisor","again","against","ago","agosto","ahora","ajuste","ajustes","alcance","alcanzan",
+"algo","alguna","all","alla","already","amt","and","ano","anota","anotada","anotadas","anotado",
+"another","answer","answered","antepasada","anterior","anteriores","antes","antier","antigua","anuncio","anuncios","any",
+"anything","apagado","apagados","aparece","apart","aparte","app","appears","april","aqui","arch","archivada",
+"archivadas","archivado","archived","archivo","are","arr","arrival","arrivals","arrive","arrived","asentada","asesor",
+"ask","askcents","asked","asking","asksum","audio","august","aunque","automatic","automatically","automaticamente","automatico",
+"available","average","ayer","back","backup","backups","baja","band","bandeja","barata","barato","bare",
+"barem","bareus","base","batch","been","before","began","belt","bend","best","between","bits",
+"boolean","boot","borra","borrado","borran","both","boton","bought","brand","bring","brings","brought",
+"buena","bueno","button","buy","buying","buyrebatecents","buys","caben","cada","cae","calculo","calle",
+"cambiar","came","camino","can","canal","canales","cands","cannot","cantidad","cap","capacidades","capital",
+"capitulo","capitulos","car","cara","card","cards","cardw","cargar","caro","carries","carro","carry",
+"casa","cat","categoria","category","catname","causas","causes","center","centro","cerrar","change","channel",
+"channels","chans","chapter","chapters","charge","charged","chat","checkpoint","checkpointcap","checkpoints","choose","chosen",
+"cifra","cifras","cinco","clarify","clase","class","clicks","clics","client","cliente","clientes","clientname",
+"clients","closed","cobradas","cobrado","cobrar","cobraron","cobre","cobro","collected","come","comenzo","comienzos",
+"committed","como","comparaciones","completa","complete","completes","completo","componen","composed","compra","comprando","compraron",
+"compre","compro","comprometido","computation","con","condicion","condition","confirm","confirmas","conjunto","conjuntos","contar",
+"content","conteo","contesta","contra","control","conversion","copias","corresponde","corriendo","cosa","cosas","cost",
+"costcents","costed","costo","costos","costs","costura","count","counted","counts","countunits","covered","crean",
+"createdat","crecimiento","cual","cuales","cuando","cuanta","cuantas","cuanto","cuantos","cuarta","cuatro","cuenta",
+"cuentas","cuesta","cuestan","cumple","cuotas","cur","current","cut","cuts","dados","dame","dark",
+"data","date","dated","dates","dato","datos","datum","day","daym","days","daysbetween","debts",
+"december","decir","declarada","declared","deja","dejan","dejaron","dejo","del","delete","deleted","deletions",
+"delivery","deliverycents","demas","demonstrate","demostrarse","dentro","deriva","derivada","derived","descuento","desde","despues",
+"destinatario","detailed","detallada","detecta","detects","deudas","devolucion","dia","dias","dice","dicen","diciembre",
+"did","diferencia","difference","diga","digo","dijo","dime","dimensiones","dimname","dinero","discount","disponible",
+"disponibles","distinctnames","distribuciones","document","documento","documentos","documents","does","donde","done","dos","doubtful",
+"dudoso","duplicados","duplicarla","duplicates","duplicating","each","earlier","earliest","early","earned","efectivo","effective",
+"elegido","eliges","ella","empate","empezo","empty","emptyweek","encendido","encendidos","end","endedon","enero",
+"english","entra","entran","entrar","entre","entro","envio","envios","enword","era","error","errpart",
+"esa","ese","eso","espanol","espera","esta","estadisticas","estado","estados","estan","estas","este",
+"esto","estoy","esword","etiqueta","events","every","everything","exactly","exist","existe","existencia","existencias",
+"export","exportacion","extra","failed","falls","falta","faltan","faltante","familia","family","faster","fastest",
+"favor","febrero","february","fecha","fechas","fees","field","figure","figures","fila","filas","file",
+"filed","files","filing","filter","fin","finales","first","fisicamente","fit","five","flagged","flipping",
+"floor","fmt","fmtad","fold","folds","follow","follows","for","foto","fotos","four","fourth",
+"from","frontera","frontier","fuente","fuentes","fuera","fueron","funciono","futura","future","futuro","ganancia",
+"ganancias","ganando","ganaste","gane","gano","gastados","generan","generar","generated","generating","get","gift",
+"gifted","gifts","given","got","gracias","grande","growth","guarda","guardada","guardadas","guardado","guardarse",
+"guarde","guardo","hace","hacen","hacia","han","hand","handscope","happen","happened","has","hasta",
+"hat","have","hay","head","hechos","heldcard","here","historial","hit","hitu","hizo","hoja",
+"hold","home","honestidad","honestly","horas","hours","house","how","hoy","idioma","import","importacion",
+"imprime","inc","incoming","ingles","ingreso","inicio","inperson","inside","instalacion","installation","instead","internet",
+"interruptor","invent","inventado","inventar","inventario","invented","invento","inventory","its","itself","january","join",
+"julio","july","june","junio","keeps","kept","keptn","keys","kin","kind","know","label",
+"labs","land","lands","lang","language","las","last","late","latest","lavg","leaders","lector",
+"lectores","lectura","lecturas","lee","leer","left","length","lenta","lets","like","line","linea",
+"lines","list","lista","listas","listing","lists","live","lives","llamadas","llegada","llegadas","llegado",
+"llegara","llegaron","llego","lleva","llevan","llevar","llevaron","llevo","load","longday","longer","looked",
+"loose","los","lote","lowers","lugar","made","make","makes","manana","mano","manually","many",
+"map","marca","marcada","marcas","march","margen","margin","mark","market","marzo","mas","matches",
+"math","may","mayo","mayor","measure","measures","mediados","mejor","member","menor","menos","mercado",
+"mes","meses","metricas","metrics","mid","mientras","mine","minus","mire","misma","mismas","mismo",
+"mismos","miss","missing","mname","model","modelo","money","moneypart","month","monthname","months","more",
+"most","move","mover","moves","much","mucha","mucho","muchos","muestra","mueve","multiplican","multiply",
+"nada","nadie","name","namea","nameb","named","namedcp","namedmonth","names","necesita","need","needs",
+"neither","never","new","nfd","ningun","ninguna","nofoto","nombra","nombrala","nombre","nombro","none",
+"noprice","nor","nosemueve","not","nota","note","noted","notes","nothing","november","noviembre","now",
+"nueva","nuevo","null","number","numbers","numeros","nunca","object","october","octubre","off","oldest",
+"once","one","onfloor","onfloorunits","onhand","online","only","opens","operative","operativo","origin","oscuro",
+"other","otra","otras","otro","otros","out","outside","over","own","padstart","pago","pairs",
+"palabra","para","part","parts","pasa","pasada","pasado","pasados","pasara","pasaron","paso","passed",
+"paste","pasted","payment","pct","pdf","pedia","pedido","pegadas","pegado","pendientes","pending","people",
+"peor","per","perdon","period","periodo","periodos","periods","permite","pero","person","persona","personas",
+"peso","photo","photos","phrase","physically","pick","pide","piden","piece","piecenamed","pieces","pieza",
+"piezas","piso","place","plantilla","plataforma","plataformas","platform","pliegue","pliegues","plus","poco","pocos",
+"podria","point","poner","pool","por","porque","precio","precios","preguntan","preguntas","prep","present",
+"presente","price","priced","prices","primer","primera","principios","prints","problem","problema","procedencia","product",
+"profit","profitable","profitbase","profitmode","program","programa","promedio","promesa","promise","propio","proposals","propuestas",
+"prosa","prose","proves","prueba","publicacion","publication","puede","pueden","puedo","puesto","punto","puntos",
+"purchase","qty","quantity","que","queda","quedan","quedaron","quedo","questions","quien","quienes","quieres",
+"quiero","rapida","rapido","reach","reached","reaches","read","reader","reading","readings","reads","rebaja",
+"rebate","receivable","received","receivedon","reciente","recipient","recomprar","record","recorded","records","reduce","reembolso",
+"reembolsos","reemplaza","refunds","regalado","regalando","regalo","registra","registrada","registradas","registro","registros","regla",
+"reglas","release","remain","rentable","repeated","repeats","repetidos","repite","replace","replacement","replaces","report",
+"reporte","reposicion","reps","responder","respondo","respuesta","restauracion","restaurar","restore","restoring","resumen","return",
+"returned","rev","revenue","review","reviewed","revisan","revision","roi","rotacion","round","row","rows",
+"rule","rules","run","running","saber","saca","sacaron","saco","sale","salecents","salen","sales",
+"salida","salieron","salio","same","sample","saque","saved","say","says","seam","seccion","secciones",
+"second","secret","secreto","secretos","secrets","section","sections","see","segunda","sell","seller","selling",
+"sells","semana","semanas","separadas","separate","september","septiembre","set","settings","settled","shares","shown",
+"shows","sido","siempre","sigue","siguen","sin","since","sincroniza","sincronizacion","single","sistemas","sits",
+"size","sizelabel","sizename","sizes","sizeset","sizesystem","sizetext","sku","skus","slice","slowest","sneaker",
+"sobre","sobreviven","sola","sold","soldcard","soldcards","soldon","soldset","soldunits","solo","some","somos",
+"son","sorted","source","sources","spanish","spent","spentcents","spreadsheet","startedon","state","statistics","status",
+"statuses","statusword","stays","still","stock","stockunits","stored","street","string","subcategoria","subcategory","subscription",
+"such","suelta","suelto","sum","suma","suman","summary","sumsale","sup","survive","sus","suscripcion",
+"switch","sync","syncs","systems","take","tal","talla","tallas","tambien","tampoco","tardo","target",
+"tarifas","tarjeta","tarjetas","tell","tema","template","tengo","tercera","term","text","texto","than",
+"that","the","their","them","theme","themename","then","there","these","they","third","this",
+"those","three","through","ticket","tie","tiempo","tiene","tienen","tienes","time","timed","times",
+"toda","todas","todavia","today","todayiso","todo","tofixed","tolowercase","tomorrow","took","top","tope",
+"total","totales","totals","totalu","trae","traen","trajeron","trajo","tray","tres","tron","tus",
+"tuyas","ultima","ultimos","una","uncosted","undated","unica","unidad","unidades","unit","units","unitssold",
+"unknown","uno","unpriced","unsold","unsoldu","unsoldunits","until","use","usm","uss","ussize","usted",
+"vacio","val","vale","valen","values","veces","vende","venden","vender","vendera","venderse","vendes",
+"vendi","vendida","vendidas","vendido","vendidos","vendiendo","vendieron","vendio","vendiste","vendo","venir","venta",
+"ventana","ventas","ventory","verlo","version","vez","vieja","viejo","viene","vienen","views","visible",
+"vistas","vive","viven","voy","vuelta","vuelve","wallet","was","wassold","wassoldset","watch","wavg",
+"week","weekend","went","were","what","when","where","whether","which","who","whole","why",
+"will","win","window","winlabel","wins","with","withfield","withn","wname","word","words","work",
+"worked","worksheet","worth","xlsx","year","yes","yesterday","you","your","yours",
+]);
 
 /**
  * La puerta del Asesor: el motor lógico entero sobre el piso, con el
