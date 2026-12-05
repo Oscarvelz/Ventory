@@ -122,6 +122,16 @@ export async function loadFloor() {
   return { pieces: readPieces(), marks: readMarks(), ads: readAds(), theme: p.theme, adsOn: p.adsOn, lang: p.lang, checkpoints: readChecks() };
 }
 
+/** The checkpoint cap the store keeps (for the Advisor's state reading). */
+export const CHECKPOINT_CAP = store.CHECK_CAP;
+
+/** The live sync reading, for the Advisor's visible-state door (1.16.0):
+ *  what is still pending, when the last clean sync landed, and the last
+ *  error the sync layer recorded — read from the store, never invented. */
+export function syncStatus() {
+  return { pending: store.pendingCount(), lastSynced: store.lastSynced() ?? "", error: store.lastSyncError() ?? "" };
+}
+
 export async function saveMark({ data: raw }: { data: { category: string; subcategory: string; photo: string } }) {
   const category = String(raw.category ?? "").trim().slice(0, 80);
   const subcategory = String(raw.subcategory ?? "").trim().slice(0, 80);

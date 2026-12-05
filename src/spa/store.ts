@@ -132,7 +132,7 @@ export function lastSynced() {
 // The list the user sees is the whole truth: only the newest CHECK_CAP backups are
 // kept, on this device and in the list, in every mode (1.6.0 — before, payloads
 // accumulated to 40 in meta and without limit in the store while the list showed 12).
-const CHECK_CAP = 12;
+export const CHECK_CAP = 12;
 
 export function checkpoints(): CheckRow[] {
   return [...meta.checks].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, CHECK_CAP);

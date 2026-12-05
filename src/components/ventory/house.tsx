@@ -11,7 +11,7 @@ import { ExportCenter } from "@/components/ventory/ExportCenter";
 import { ageTone, cash, compare, halfSize, marginOf, measure, pct, series, sizeName, TONES } from "@/lib/ventory/metrics";
 import { convertToUs } from "@/lib/ventory/sizes";
 import { APP_VERSION } from "@/spa/config";
-import { addSamples, applyTrayImport, clearSelected, createCheckpoint, deleteAd, deletePiece, importPieces, isLegacySample, loadFloor, removeSamples, replaceFloor, restoreCheckpoint, sampleSetSize, saveAd, saveAds, saveLang, saveMark, savePiece, saveTheme } from "@/lib/ventory/server";
+import { addSamples, applyTrayImport, CHECKPOINT_CAP, clearSelected, createCheckpoint, deleteAd, deletePiece, importPieces, isLegacySample, isSampleId, loadFloor, removeSamples, replaceFloor, restoreCheckpoint, sampleSetSize, saveAd, saveAds, saveLang, saveMark, savePiece, saveTheme, syncStatus } from "@/lib/ventory/server";
 import { mirrorLang, tx, type Lang, type StrKey } from "@/lib/ventory/i18n";
 import { asTheme, isLightTheme, LIGHT_THEMES, THEMES, type ThemeId } from "@/lib/ventory/themes";
 import { tone as litTone, toneInk } from "@/lib/ventory/tones";
@@ -580,6 +580,22 @@ export function House() {
 
   const brief = useMemo(() => buildAdvice(pieces, adsOn ? ads : [], lang), [pieces, ads, adsOn, lang]);
 
+  // The visible state the Advisor's logic engine reads (1.16.0): theme,
+  // language, the ads switch, the version, whether the sample floor is
+  // present, the checkpoints and the live sync reading — all from the
+  // house's real state, rebuilt whenever any of it moves.
+  const logicState = useMemo(() => ({
+    theme,
+    themeLight: isLightTheme(theme),
+    lang,
+    adsOn,
+    version: APP_VERSION,
+    samplePresent: pieces.some((piece) => isSampleId(piece.id)) || ads.some((ad) => isSampleId(ad.id)),
+    checkpoints: checks.map((check) => ({ label: check.label, createdAt: check.createdAt, count: check.count })),
+    checkpointCap: CHECKPOINT_CAP,
+    sync: syncStatus(),
+  }), [theme, lang, adsOn, pieces, ads, checks]);
+
   const savingRef = useRef(false);
   async function onSave(input: PieceInput) {
     // 1.8.0: one tap, one piece — a second Save while the first is still writing
@@ -1075,6 +1091,7 @@ export function House() {
           advice={brief}
           pieces={pieces}
           ads={ads}
+          logicState={logicState}
           onShowStats={showStat}
           onOpen={(piece, focus) => { setEditorFocus(focus ?? null); setEditor({ ...piece }); }}
           onPhoto={(piece, file) => {
@@ -1116,7 +1133,7 @@ export function House() {
       </div>
       </>
     );
-  }, [desk, exporting, pieces, ads, adsOn, brief, openStats, pinnedStats, foldStat, pinStat, lang]);
+  }, [desk, exporting, pieces, ads, adsOn, brief, openStats, pinnedStats, foldStat, pinStat, lang, logicState]);
 
   return (
     <main

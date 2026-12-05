@@ -4,7 +4,7 @@ import type { Advice, AdviceCard } from "@/lib/ventory/advisor";
 import { missingLabel, missingOf } from "@/lib/ventory/advisor";
 import { tx, type Lang } from "@/lib/ventory/i18n";
 import { daysHeld, money, todayISO, type Ad, type Piece } from "@/lib/ventory/model";
-import { askInventory, type AskAnswer } from "@/lib/ventory/ask";
+import { answerLogic, type LogicAnswer, type LogicState } from "@/lib/ventory/logic";
 import { tone as litTone, toneInk } from "@/lib/ventory/tones";
 import { moveList, priceList, restockList } from "@/lib/ventory/insights";
 import { ageTone, cash, halfSize, measure, pct, TONES } from "@/lib/ventory/metrics";
@@ -129,6 +129,7 @@ export function AdvisorView({
   ads = [],
   onShowStats,
   lang = "en",
+  logicState = null,
   onOpen,
   onPhoto,
   onKeep,
@@ -141,6 +142,9 @@ export function AdvisorView({
   ads?: Ad[];
   onShowStats?: (fold: string) => void;
   lang?: Lang;
+  /** The visible state the logic engine reads (theme, checkpoints, sync…),
+   *  built by the house from its real state; null closes the state doors. */
+  logicState?: LogicState | null;
   onOpen: (piece: Piece, focus?: AdviceFocus) => void;
   onPhoto: (piece: Piece, file: File) => void;
   onKeep: (piece: Piece) => void;
@@ -150,7 +154,10 @@ export function AdvisorView({
 }) {
   const [later, setLater] = useState<string[]>([]);
   const [askText, setAskText] = useState("");
-  const [answer, setAnswer] = useState<AskAnswer | null>(null);
+  const [answer, setAnswer] = useState<LogicAnswer | null>(null);
+  // The door (1.16.0): the logic engine over the floor and the visible
+  // state — ask.ts remains its last door, not the whole answer.
+  const askDoor = (question: string) => setAnswer(answerLogic({ pieces, ads, state: logicState, question, lang }));
   const [front, setFront] = useState<string | null>(null);
   const [countOpen, setCountOpen] = useState(false);
   const [more, setMore] = useState<string[]>([]);
@@ -438,7 +445,7 @@ export function AdvisorView({
           className="mt-3 flex items-end gap-2"
           onSubmit={(event) => {
             event.preventDefault();
-            if (askText.trim()) setAnswer(askInventory(pieces, ads, askText, { lang }));
+            if (askText.trim()) askDoor(askText);
           }}
         >
           {/* The box grows with the writing (Oscar's word, 2026-11-27):
@@ -456,7 +463,7 @@ export function AdvisorView({
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.shiftKey) {
                 event.preventDefault();
-                if (askText.trim()) setAnswer(askInventory(pieces, ads, askText, { lang }));
+                if (askText.trim()) askDoor(askText);
               }
             }}
             placeholder={tx(lang, "door.placeholder")}
