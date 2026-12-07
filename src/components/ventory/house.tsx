@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Archive, BadgeCheck, Car, Check, ChevronDown, CircleAlert, CircleDollarSign, ClipboardPaste, Clock, DatabaseBackup, FileDown, Footprints, Funnel, Glasses, Globe, House as HomeIcon, ImagePlus, LayoutGrid, List, Megaphone, Moon, Package, Palette, Pin, Plus, RectangleHorizontal, Rows2, ShieldCheck, Shirt, ShoppingBag, SlidersHorizontal, Sun, Trash2, TrendingUp, Truck, Watch } from "lucide-react";
+import { Archive, BadgeCheck, Car, Check, ChevronDown, CircleAlert, CircleDollarSign, ClipboardPaste, Clock, Compass, DatabaseBackup, FileDown, Footprints, Funnel, Glasses, Globe, House as HomeIcon, ImagePlus, LayoutGrid, List, Megaphone, Moon, Package, Palette, Pin, Plus, RectangleHorizontal, Rows2, ShieldCheck, Shirt, ShoppingBag, SlidersHorizontal, Sun, Trash2, TrendingUp, Truck, Watch } from "lucide-react";
 import { AccountCard, FingerprintControl, SignOutCard } from "@/lib/auth/gates";
 import { daysHeld, dollarsToCents, effectiveCostCents, emptyInput, money, priceCutCents, PROBLEMS, profitOf, STATUS_LABEL, STATUSES, todayISO, unitProfitCents, type Ad, type Piece, type PieceInput, type Status } from "@/lib/ventory/model";
 import { buildAdvice } from "@/lib/ventory/advisor";
@@ -1165,6 +1165,13 @@ export function House() {
           <div className="flex items-center gap-1.5">
             <button type="button" aria-label={isLightTheme(theme) ? t("header.night") : t("header.day")} className="press grid size-7 place-items-center rounded-full border border-line" onClick={flipTheme}>
               {isLightTheme(theme) ? <Moon className="size-3" strokeWidth={1.75} /> : <Sun className="size-3" strokeWidth={1.75} />}
+            </button>
+            {/* Direct access to the Advisor (1.21.0, Oscar's word): Faro's small compass,
+                studied in Faro's shell — a small compass icon button seated in the top
+                bar's icon row, one tap straight to the Advisor, no label on the working
+                icon. Here it opens the Ledger with the Advisor desk raised. */}
+            <button type="button" aria-label={t("header.ask")} className="press grid size-7 place-items-center rounded-full border border-line" onClick={() => { setFilterOpen(false); setDesk("advisor"); setView("ledger"); }}>
+              <Compass className="size-3" strokeWidth={1.75} />
             </button>
             {/* Export lives in the header (1.1.3, Faro's placement) — since 1.2.6 on the lower row. */}
             <button type="button" aria-label={t("header.export")} aria-haspopup="dialog" className="press grid size-7 place-items-center rounded-full border border-line" onClick={() => setExporting(true)}>

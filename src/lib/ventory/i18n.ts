@@ -142,6 +142,7 @@ export const STR = {
   "header.day": { en: "Day", es: "Día" },
   "header.night": { en: "Night", es: "Noche" },
   "header.export": { en: "Export a report", es: "Exportar un reporte" },
+  "header.ask": { en: "Ask your Advisor", es: "Pregúntale a tu Asesor" },
   "nav.main": { en: "Main", es: "Inventario" },
   // — Ask (status and problem confirmations) —
   "ask.markAs": { en: "Mark {name} as {word}?", es: "¿Marcar {name} como {word}?" },
