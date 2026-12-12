@@ -1,6 +1,6 @@
 // @ts-nocheck
 /**
- * EL MOTOR LÓGICO — el Espacio Lógico de los 50, llevado a la app (1.16.0; cura del ejército en la 1.17.0; el espejo en la 1.18.0; la persona en la 1.19.0; el espacio social en la 1.20.0).
+ * EL MOTOR LÓGICO — el Espacio Lógico de los 50, llevado a la app (1.16.0; cura del ejército en la 1.17.0; el espejo en la 1.18.0; la persona en la 1.19.0; el espacio social en la 1.20.0; la cura de la Cacería 3, rondas 1 a 214, en la 1.22.0: la puerta de lecturas derivadas L21).
  *
  * Puerto mecánico y fiel de `ventory-logico50/motor-logico.mjs`, el motor
  * construido y medido en la campaña del Espacio Lógico (2026-11-29) y
@@ -556,7 +556,7 @@ function l02Door(pieces, q, lang, today) {
       `${L("estado", "status")} ${statusWord(p)}`, `${L("cantidad", "quantity")} ${p.qty}`,
       `${L("categoría", "category")} ${p.category}`, p.brand ? `${L("marca", "brand")} ${p.brand}` : L("sin marca", "no brand"),
       sizeText ? `${L("talla", "size")} ${sizeText}` : L("sin talla", "no size"),
-      `${L("costo", "cost")} ${money(p.costCents)}`, `${L("precio pedido", "asking price")} ${money(p.askCents)}`,
+      `${L("costo", "cost")} ${money(p.costCents)}`, p.askCents > 0 ? `${L("precio pedido", "asking price")} ${money(p.askCents)}` : L("sin precio pedido", "no asking price"),
       p.saleCents != null ? `${L("precio de venta", "sale price")} ${money(p.saleCents)}` : L("sin precio de venta", "no sale price"),
       `${L("envío cobrado", "delivery charged")} ${money(p.deliveryCents)}`,
       p.source ? `${L("fuente", "source")} ${p.source}` : L("sin fuente", "no source"),
@@ -608,7 +608,7 @@ function l02Door(pieces, q, lang, today) {
     { re: /(lugar|place|donde esta|where is|where are)/, run: () => p.place ? `${p.name}: ${L("lugar", "place")} ${p.place === "car" ? L("carro", "car") : L("casa", "home")}.` : absent("lugar", "place") },
     { re: /(foto|photo)/, run: () => p.photo ? `${p.name}: ${L("sí trae foto", "it does carry a photo")}.` : absent("foto", "photo") },
     { re: /(nota|note|que dice)/, run: () => p.notes ? `${p.name}: ${L("nota", "note")}: ${p.notes}.` : absent("nota", "note") },
-    { re: /(problema|problem)/, run: () => p.problem ? `${p.name}: ${L("problema", "problem")} ${p.problem}.` : absent("problema", "problem") },
+    { re: /(problema|problem)/, run: () => p.problem ? `${p.name}: ${L("problema", "problem")} ${fold(p.problem) === "missing" ? L("no se encuentra", "not found") : p.problem}.` : absent("problema", "problem") },
     { re: /(cantidad|cuantos|cuantas|qty|quantity|how many)/, run: () => `${p.name}: ${L("cantidad", "quantity")} ${p.qty}.` },
     { re: /(ajuste|fit)/, run: () => `${p.name}: ${L("ajuste", "fit")} ${p.fit}.` },
     { re: /(estado|status)/, soft: true, run: () => `${p.name}: ${L("estado", "status")} ${statusWord(p)}.` },
@@ -3355,6 +3355,243 @@ function l20Door(q, lang) {
   return null;
 }
 
+// ── CURA 2026-12-12 · Puerta de lecturas derivadas (L21) ─────────────
+// Las clases de la Cacería 3 (rondas 1 a 214) comparten una raíz: la
+// casa guarda los dos términos de muchas cuentas y nunca hacía la
+// cuenta (clase 17 y sus extensiones), cambiaba la medida al contestar
+// (clase 21), servía la exclusión al revés (clase 15) o no oía la fecha
+// nombrada (clase 12). Esta puerta hace esas cuentas de forma general,
+// desde las tarjetas, nunca por espécimen.
+function derivedDoor(pieces, ads, q, lang, today) {
+  const es = lang === "es";
+  const L = (a, b) => (es ? a : b);
+  const sold = pieces.filter((p) => p.status === "sold" || p.wasSold);
+  const onHand = pieces.filter((p) => p.status === "available" || p.status === "incoming");
+  const rev = (p) => (p.saleCents ?? 0) * p.qty;
+  const costT = (p) => (p.costCents ?? 0) * p.qty;
+  const totalRev = sold.reduce((a, p) => a + rev(p), 0);
+  const totalInvested = pieces.reduce((a, p) => a + costT(p), 0);
+  const namedPiece = () => {
+    const qt = new Set(tokensOf(q));
+    const hits = pieces.filter((p) => { const nt = tokensOf(p.name); return nt.length >= 2 && nt.every((t) => qt.has(t)); });
+    if (hits.length) return hits;
+    const one = pieces.filter((p) => { const nt = tokensOf(p.name); return nt.length === 1 && qt.has(nt[0]); });
+    return one.length === 1 ? one : hits;
+  };
+  const groupBy = (arr, fn) => { const m = new Map(); for (const p of arr) { const k = fn(p); if (!k) continue; if (!m.has(k)) m.set(k, []); m.get(k).push(p); } return m; };
+  // 1 · Ventana de día nombrado y tramo entre dos días (clase 12).
+  const mNames = Object.keys(MONTH_WORDS).join("|");
+  const dayWin = (d1, mn, d2) => {
+    const base = (() => { const y = Number(today.slice(0, 4)); const cur = Number(today.slice(5, 7)); const mo = MONTH_WORDS[mn]; return `${mo > cur ? y - 1 : y}-${String(mo).padStart(2, "0")}`; })();
+    return { from: `${base}-${String(d1).padStart(2, "0")}`, to: `${base}-${String(d2 ?? d1).padStart(2, "0")}` };
+  };
+  let wm = q.match(new RegExp(`entre el (\\d{1,2}) y el (\\d{1,2}) de (${mNames})`)) ?? q.match(new RegExp(`between (${mNames}) (\\d{1,2}) and (\\d{1,2})`));
+  let single = null;
+  if (wm && /^\d/.test(wm[1])) single = dayWin(Number(wm[1]), wm[3], Number(wm[2]));
+  else if (wm) single = dayWin(Number(wm[2]), wm[1], Number(wm[3]));
+  if (!single) {
+    const sm = q.match(new RegExp(`(?:el|on) (\\d{1,2}) de (${mNames})`)) ?? q.match(new RegExp(`(?:on )?(${mNames}) (\\d{1,2})\\b`));
+    if (sm && /^\d/.test(sm[1])) single = dayWin(Number(sm[1]), sm[2]);
+    else if (sm) single = dayWin(Number(sm[2]), sm[1]);
+  }
+  if (single && /(desde|since)/.test(q)) single = null;
+  if (single && /(vend|salier|salio|compraron|compro|sold|went out|sales)/.test(q) && !/(lleg|arriv)/.test(q)) {
+    const set = sold.filter((p) => p.soldOn && p.soldOn >= single.from && p.soldOn <= single.to);
+    const units = set.reduce((a, p) => a + p.qty, 0);
+    const tot = set.reduce((a, p) => a + rev(p), 0);
+    return { family: "ventas", text: `${L("Ventas", "Sales")} ${single.from === single.to ? `${L("del", "on")} ${longDay(single.from, lang)}` : `${L("del", "from")} ${longDay(single.from, lang)} ${L("al", "to")} ${longDay(single.to, lang)}`}: ${set.length} ${L("tarjetas", "cards")}, ${units} ${L("unidades", "units")}, ${money(tot)}${set.length ? `: ${[...new Set(set.map((p) => p.name))].join(", ")}` : ""}.` };
+  }
+  if (single && /(lleg|arriv)/.test(q)) {
+    const set = pieces.filter((p) => p.receivedOn && p.receivedOn >= single.from && p.receivedOn <= single.to);
+    return { family: "existencias", text: `${L("Llegadas", "Arrivals")} ${L("del", "on")} ${longDay(single.from, lang)}: ${set.length} ${L("tarjetas", "cards")}${set.length ? `: ${[...new Set(set.map((p) => p.name))].join(", ")}` : ""}.` };
+  }
+  // 2 · Costo por día (ronda 200, clase 17 en división).
+  if (/(costo por dia|cost per day|cuesta.*por dia|cost.*per day|cuesta tener|cuesta mantener)/.test(q)) {
+    const rows = onHand.filter((p) => p.receivedOn && p.costCents > 0).map((p) => ({ p, days: Math.max(1, daysBetween(p.receivedOn, today)), cpd: p.costCents / Math.max(1, daysBetween(p.receivedOn, today)) }));
+    if (!rows.length) return { family: "precios", text: L("Ninguna tarjeta en mano trae costo y fecha de llegada para dividir.", "No card on hand carries both a cost and an arrival date to divide.") };
+    if (/(mas|most|mayor|highest)/.test(q)) { const t = rows.reduce((a, b) => (b.cpd > a.cpd ? b : a)); return { family: "precios", text: `${t.p.name}: ${money(Math.round(t.cpd))} ${L("por día", "per day")} (${money(t.p.costCents)} ${L("de costo en", "of cost over")} ${t.days} ${L("días", "days")}).` }; }
+    const np = namedPiece();
+    if (np.length) { const r = rows.find((x) => x.p === np[0]); if (!r) return { family: "precios", text: `${np[0].name}: ${L("su tarjeta no trae costo o fecha de llegada para dividir por sus días.", "its card carries no cost or arrival date to divide by its days.")}` }; return { family: "precios", text: `${r.p.name}: ${money(Math.round(r.cpd))} ${L("por día", "per day")} (${money(r.p.costCents)} ${L("de costo en", "of cost over")} ${r.days} ${L("días en el piso", "days on the floor")}).` }; }
+    return { family: "precios", text: `${L("Costo por día", "Cost per day")}: ${rows.map((r) => `${r.p.name} ${money(Math.round(r.cpd))}`).join(", ")}.` };
+  }
+  // 3 · Salir tablas y recuperar lo metido (ronda 145).
+  if (/(salir tablas|sali tablas|saldo tablas|break even|broke even|recuperar lo que meti|recuperar lo metido|recupere lo|ya recupere|falta para recuperar|falta.*recuperar lo|recover what i put in|get my money back)/.test(q)) {
+    const falta = totalInvested - totalRev;
+    if (falta <= 0) return { family: "ventas", text: `${L("Sí: ya saliste tablas y pasaste", "Yes: you already broke even and passed it")}: ${L("ventas", "sales")} ${money(totalRev)} ${L("contra", "against")} ${money(totalInvested)} ${L("metidos en piezas", "put into pieces")} (${L("sobran", "ahead by")} ${money(-falta)}).` };
+    return { family: "ventas", text: `${L("Todavía no: te faltan", "Not yet: you are short")} ${money(falta)} ${L("para recuperar lo metido", "to recover what you put in")} (${L("ventas", "sales")} ${money(totalRev)} ${L("contra", "against")} ${money(totalInvested)} ${L("metidos en piezas", "put into pieces")}).` };
+  }
+  // 4 · La mitad y el doble (ronda 185).
+  if (/(la mitad|mitad de lo que meti|half of what i put|half of what i invested)/.test(q) && /(vend|sold|saque|recuper)/.test(q)) {
+    const half = Math.round(totalInvested / 2);
+    return { family: "ventas", text: `${totalRev >= half ? L("Sí", "Yes") : L("No", "No")}: ${L("ventas", "sales")} ${money(totalRev)}; ${L("la mitad de lo metido es", "half of what you put in is")} ${money(half)} (${L("metido", "put in")} ${money(totalInvested)}).` };
+  }
+  if (/(el doble|duplic|double)/.test(q)) {
+    const np = namedPiece();
+    if (np.length && (np[0].status === "sold" || np[0].wasSold)) { const p = np[0]; return { family: "ventas", text: `${p.name}: ${L("cobró", "collected")} ${money(rev(p))} ${L("contra un costo de", "against a cost of")} ${money(costT(p))}: ${rev(p) >= 2 * costT(p) && costT(p) > 0 ? L("sí dio el doble o más", "yes, it doubled or more") : L("no llegó al doble", "it did not reach double")}.` }; }
+    return { family: "ventas", text: `${totalRev >= 2 * totalInvested && totalInvested > 0 ? L("Sí", "Yes") : L("No", "No")}: ${L("ventas", "sales")} ${money(totalRev)} ${L("contra el doble de lo metido", "against double what you put in")}, ${money(2 * totalInvested)}.` };
+  }
+  // 5 · Dimensiones: margen, ganancia y dinero metido por dimensión.
+  const DIMS = [
+    { re: /(marca|brand)/, key: (p) => p.brand, fam: "marcas", es: "marca", en: "brand" },
+    { re: /(fuente|source)/, key: (p) => p.source, fam: "fuentes", es: "fuente", en: "source" },
+    { re: /(canal|channel)/, key: (p) => p.channel, fam: "canales", es: "canal", en: "channel" },
+    { re: /(talla|size)/, key: (p) => p.sizeLabel || p.usSize, fam: "tallas", es: "talla", en: "size" },
+    { re: /(categoria|category)/, key: (p) => p.category, fam: "categorias", es: "categoría", en: "category" },
+    { re: /(cliente|client)/, key: (p) => p.clientName, fam: "clientes", es: "cliente", en: "client" },
+  ];
+  const dim = DIMS.find((d) => d.re.test(q));
+  const dimValue = (d) => { const vals = [...new Set(pieces.map(d.key).filter(Boolean))]; const qt = new Set(tokensOf(q)); return vals.find((v) => tokensOf(v).every((t) => qt.has(t))) ?? null; };
+  if (dim && /(margen|margin|ganancia|profit|rentab)/.test(q)) {
+    const groups = groupBy(sold, dim.key);
+    const rows = [...groups.entries()].map(([k, arr]) => { const r = arr.reduce((a, p) => a + rev(p), 0); const known = arr.filter((p) => p.costCents > 0); const prof = known.reduce((a, p) => a + (p.saleCents - p.costCents) * p.qty, 0); const rk = known.reduce((a, p) => a + rev(p), 0); return { k, prof, pct: rk ? Math.round((prof / rk) * 100) : null, uncosted: arr.length - known.length }; }).sort((a, b) => b.prof - a.prof);
+    const v = dimValue(dim);
+    const pick = v ? rows.find((r) => r.k === v) : null;
+    if (v) { if (!pick) return { family: dim.fam, text: `${v}: ${L("no hay ventas suyas con costo anotado para sacar su margen.", "there are no sales of it with a recorded cost to work out its margin.")}` }; return { family: dim.fam, text: `${v}: ${L("ganancia", "profit")} ${money(pick.prof)}${pick.pct != null ? `, ${L("margen", "margin")} ${pick.pct}%` : ""}${pick.uncosted ? ` (${pick.uncosted} ${L("venta sin costo anotado, fuera de la cuenta", "sale(s) with no recorded cost, left out of the count")})` : ""}.` }; }
+    if (!rows.length) return { family: dim.fam, text: L("No hay ventas para repartir por esa dimensión.", "There are no sales to split by that dimension.") };
+    return { family: dim.fam, text: `${L("Por", "By")} ${L(dim.es, dim.en)} (${L("ganancia", "profit")}): ${rows.map((r) => `${r.k} ${money(r.prof)}${r.pct != null ? ` (${r.pct}%)` : ""}`).join(", ")}.` };
+  }
+  if (/(metido|invertido|tied up|invested)/.test(q) && /(donde.*mas|en que.*mas|mas dinero|most money|mayor)/.test(q) && dim) {
+    const groups = groupBy(onHand, dim.key);
+    const rows = [...groups.entries()].map(([k, arr]) => ({ k, v: arr.reduce((a, p) => a + costT(p), 0) })).sort((a, b) => b.v - a.v);
+    if (rows.length) return { family: "capital", text: `${L("Dinero metido por", "Money tied up by")} ${L(dim.es, dim.en)}: ${rows.map((r) => `${r.k} ${money(r.v)}`).join(", ")}.` };
+  }
+  if (/(donde tengo metido mas dinero|where is most of my money tied)/.test(q)) {
+    const rows = onHand.filter((p) => p.costCents > 0).map((p) => ({ p, v: costT(p) })).sort((a, b) => b.v - a.v);
+    if (rows.length) return { family: "capital", text: `${rows[0].p.name}: ${money(rows[0].v)} ${L("metidos", "tied up")} (${L("costo", "cost")} ${money(rows[0].p.costCents)} × ${rows[0].p.qty}).` };
+  }
+  // 6 · Costo de lo vendido (ronda 169).
+  if (/(costo de lo vendido|cuanto me costo todo lo que vendi|cuanto me costaron.*vend|cost of (what|everything) i sold|what did everything i sold cost)/.test(q)) {
+    const known = sold.filter((p) => p.costCents > 0);
+    const v = known.reduce((a, p) => a + costT(p), 0);
+    return { family: "ventas", text: `${L("Costo de lo vendido", "Cost of what was sold")}: ${money(v)}${sold.length - known.length ? ` (${sold.length - known.length} ${L("venta sin costo anotado, fuera de la cuenta", "sale(s) with no recorded cost, left out")})` : ""}.` };
+  }
+  // 7 · Ticket por venta y gasto por visita (rondas 158 y 168).
+  if (/(de a cuanto sale cada venta|promedio por venta|average per sale|per sale|ticket por venta)/.test(q) && !/(plataforma|platform)/.test(q)) {
+    const priced = sold.filter((p) => p.saleCents != null);
+    if (!priced.length) return { family: "precios", text: L("No hay ventas con precio anotado.", "There are no sales with a recorded price.") };
+    const avg = Math.round(priced.reduce((a, p) => a + rev(p), 0) / priced.length);
+    return { family: "precios", text: `${L("Promedio por venta", "Average per sale")}: ${money(avg)} (${money(priced.reduce((a, p) => a + rev(p), 0))} ${L("en", "over")} ${priced.length} ${L("ventas con precio", "priced sales")}).` };
+  }
+  if (/(por visita|per visit|cada vez que compra|each visit)/.test(q) || (/(gasta|spend)/.test(q) && /(visita|visit)/.test(q))) {
+    const groups = groupBy(sold.filter((p) => p.saleCents != null), (p) => p.clientName);
+    const rows = [...groups.entries()].map(([k, arr]) => ({ k, avg: Math.round(arr.reduce((a, p) => a + rev(p), 0) / arr.length), n: arr.length })).sort((a, b) => b.avg - a.avg);
+    if (!rows.length) return { family: "clientes", text: L("No hay ventas con cliente y precio anotados.", "There are no sales with both a client and a price recorded.") };
+    return { family: "clientes", text: `${L("Gasto por visita", "Spend per visit")}: ${rows.map((r) => `${r.k} ${money(r.avg)} (${r.n} ${L("visitas", "visits")})`).join(", ")}.` };
+  }
+  // 8 · Regateo y venta al precio pedido (rondas 146 y 171).
+  if (/(regate|haggl|al precio que pedia|at the asking price|paga lo que pido|pagan lo que pido|sin rebaja|no me rebaj)/.test(q) && !/(inferior|menor que|debajo|below|less than|diferencia|differ|difieren)/.test(q)) {
+    const withAsk = sold.filter((p) => p.askCents > 0 && p.saleCents != null);
+    if (/(al precio|at the asking|paga lo que pido|pagan lo que pido|sin rebaja)/.test(q) && !/(regate|haggl)/.test(q)) {
+      const atAsk = withAsk.filter((p) => p.saleCents >= p.askCents);
+      return { family: "ventas", text: `${L("Vendidas al precio pedido", "Sold at the asking price")}: ${atAsk.length} ${L("tarjetas", "cards")}${atAsk.length ? `: ${atAsk.map((p) => `${p.name} ${money(rev(p))}`).join(", ")}` : ""}.` };
+    }
+    const byClient = groupBy(withAsk, (p) => p.clientName);
+    const rows = [...byClient.entries()].map(([k, arr]) => ({ k, d: arr.reduce((a, p) => a + (p.askCents - p.saleCents) * p.qty, 0) })).filter((r) => r.d > 0).sort((a, b) => b.d - a.d);
+    const totalD = withAsk.reduce((a, p) => a + Math.max(0, (p.askCents - p.saleCents)) * p.qty, 0);
+    if (/(quien|who)/.test(q)) return { family: "clientes", text: rows.length ? `${rows[0].k}: ${money(rows[0].d)} ${L("de regateo en total", "of haggling in total")}.` : L("Nadie regateó: lo vendido con precio pedido se cobró a lo pedido o más.", "Nobody haggled: what sold with an asking price collected at or above the ask.") };
+    return { family: "ventas", text: `${L("Regateo total", "Total haggled off")}: ${money(totalD)}${rows.length ? ` (${rows.map((r) => `${r.k} ${money(r.d)}`).join(", ")})` : ""}.` };
+  }
+  // 9 · Piso de precio: cuánto puedo bajar sin perder (ronda 161).
+  if (/(puedo bajar|puedes bajar|hasta donde bajo|precio minimo|lo menos que.*vend|minimum price|lowest price|how low can|how low do)/.test(q)) {
+    const np = namedPiece();
+    const pool = np.length ? np : onHand.filter((p) => p.askCents > 0);
+    if (!pool.length) return { family: "precios", text: L("Nómbrame la pieza o anota su precio pedido y te digo su piso.", "Name the piece or record its asking price and I will tell you its floor.") };
+    return { family: "precios", text: pool.map((p) => p.askCents > 0 ? `${p.name}: ${L("puedes bajar", "you can go down")} ${money(p.askCents - p.costCents)} ${L("por unidad, hasta su costo de", "per unit, down to its cost of")} ${money(p.costCents)} ${L("sin perder", "without losing")}.` : `${p.name}: ${L("sin precio pedido anotado; su piso sin perder es su costo,", "no asking price recorded; its no-loss floor is its cost,")} ${money(p.costCents)}.`).join(" ") };
+  }
+  // 10 · Última unidad (ronda 159).
+  if (/(una sola|me queda una|queda una sola|single one|last one|se me esta acabando|se esta acabando|running out)/.test(q) && /(queda|tengo|have|left)/.test(q)) {
+    const rows = onHand.filter((p) => p.qty === 1);
+    return { family: "existencias", text: `${L("Con una sola unidad", "With a single unit left")}: ${rows.length} ${L("tarjetas", "cards")}${rows.length ? `: ${rows.map((p) => p.name).join(", ")}` : ""}.` };
+  }
+  // 11 · Sin lugar (ronda 177).
+  if (/(sin lugar asignado|sin asignar|unassigned|no place assigned|dinero.*sin lugar|sin sitio)/.test(q)) {
+    const rows = pieces.filter((p) => !p.place);
+    const moneyIn = rows.filter((p) => p.status === "available" || p.status === "incoming").reduce((a, p) => a + costT(p), 0);
+    return { family: "existencias", text: `${L("Sin lugar asignado", "With no place assigned")}: ${rows.length} ${L("tarjetas", "cards")}, ${money(moneyIn)} ${L("metidos en las que están en mano o en camino", "tied up in those on hand or incoming")}${rows.length ? `: ${rows.map((p) => p.name).join(", ")}` : ""}.` };
+  }
+  // 12 · Día de la semana (ronda 151).
+  if (/(dia de la semana|day of the week|que dias vendo|which days do i sell)/.test(q)) {
+    const names = es ? ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"] : ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    const byDay = new Map();
+    for (const p of sold) { if (!p.soldOn) continue; const dow = (new Date(parseDay(p.soldOn)).getUTCDay() + 6) % 7; const cur = byDay.get(dow) ?? { rev: 0, n: 0 }; cur.rev += rev(p); cur.n += 1; byDay.set(dow, cur); }
+    if (!byDay.size) return { family: "ventas", text: L("No hay ventas con fecha anotada.", "There are no sales with a recorded date.") };
+    const rows = [...byDay.entries()].sort((a, b) => b[1].rev - a[1].rev);
+    return { family: "ventas", text: `${L("Por día de la semana", "By day of the week")}: ${rows.map(([d, v]) => `${names[d]} ${money(v.rev)} (${v.n})`).join(", ")}. ${L("El que más vende", "The top day")}: ${names[rows[0][0]]}.` };
+  }
+  // 13 · Clientes: el que dejó de comprar y los de una sola vez.
+  if (/(dejo de comprar|dejaron de comprar|stopped buying|has not bought|no ha vuelto a comprar)/.test(q)) {
+    const groups = groupBy(sold, (p) => p.clientName);
+    const rows = [...groups.entries()].map(([k, arr]) => ({ k, last: arr.map((p) => p.soldOn).filter(Boolean).sort().pop() ?? null })).filter((r) => r.last).sort((a, b) => (a.last < b.last ? -1 : 1));
+    if (!rows.length) return { family: "clientes", text: L("No hay ventas con cliente y fecha anotados.", "There are no sales with both a client and a date recorded.") };
+    return { family: "clientes", text: `${rows[0].k}: ${L("su última compra fue el", "their last purchase was on")} ${longDay(rows[0].last, lang)}; ${L("es el cliente que más lleva sin comprar", "that is the client who has gone longest without buying")}.` };
+  }
+  if (/(una sola vez|una vez nada mas|only once|single purchase)/.test(q) && /(cliente|client)/.test(q)) {
+    const groups = groupBy(sold, (p) => p.clientName);
+    const rows = [...groups.entries()].filter(([, arr]) => arr.length === 1).map(([k]) => k);
+    return { family: "clientes", text: `${L("Clientes de una sola vez", "One-time clients")}: ${rows.length}${rows.length ? `: ${rows.join(", ")}` : ""}.` };
+  }
+  // 14 · Lo primero y lo último de cada cliente (rondas 187 y 188).
+  if (/(lo primero que le vendi a|lo ultimo que le vendi a|first (thing )?(i )?sold (to|.*to)|last (thing )?(i )?sold (to|.*to)|primera compra de|ultima compra de)/.test(q)) {
+    const groups = groupBy(sold, (p) => p.clientName);
+    const qt = new Set(tokensOf(q));
+    const hit = [...groups.entries()].find(([k]) => tokensOf(k).some((t) => qt.has(t)));
+    if (!hit) return null;
+    const arr = hit[1].filter((p) => p.soldOn).sort((a, b) => (a.soldOn < b.soldOn ? -1 : 1));
+    if (!arr.length) return { family: "clientes", text: `${hit[0]}: ${L("sus ventas no traen fecha anotada.", "their sales carry no recorded date.")}` };
+    const p = /(primero|primera|first)/.test(q) ? arr[0] : arr[arr.length - 1];
+    return { family: "clientes", text: `${hit[0]}: ${p.name}, ${money(rev(p))}, ${L("el", "on")} ${longDay(p.soldOn, lang)}.` };
+  }
+  // 15 · El orden de cada venta en la serie de su pieza (ronda 214).
+  const ordM = q.match(/(primera|segunda|tercera|cuarta|first|second|third|fourth)/);
+  if (ordM && /(venta|sale|vend)/.test(q) && /(de su pieza|de su tarjeta|del [a-z]|de la [a-z]|fueron|compro la|compro el|bought the|sale of|venta de|segunda de|primera de)/.test(q) && !/(registrad|recorded|ever|de todas|marca|brand|categoria|category)/.test(q)) {
+    const n = { primera: 1, first: 1, segunda: 2, second: 2, tercera: 3, third: 3, cuarta: 4, fourth: 4 }[ordM[1]];
+    const groups = groupBy(sold.filter((p) => p.soldOn), (p) => tokensOf(p.name).join(" "));
+    const qt = new Set(tokensOf(q));
+    const entries = [...groups.entries()].map(([k, arr]) => ({ k, arr: arr.sort((a, b) => (a.soldOn < b.soldOn ? -1 : 1)), name: arr[0].name })).filter((e) => e.arr.length >= n);
+    const namedE = entries.find((e) => tokensOf(e.name).every((t) => qt.has(t)));
+    const show = (e) => { const p = e.arr[n - 1]; return `${e.name}: ${longDay(p.soldOn, lang)}${p.clientName ? `, ${p.clientName}` : ""}, ${money(rev(p))}`; };
+    if (namedE) return { family: "ventas", text: `${L("La venta número", "Sale number")} ${n} ${L("de", "of")} ${show(namedE)}.` };
+    if (entries.length) return { family: "ventas", text: `${L("Ventas que son la número", "Sales that are number")} ${n} ${L("de su pieza", "of their piece")}: ${entries.map(show).join("; ")}.` };
+    return { family: "ventas", text: L("Ninguna pieza tiene tantas ventas repetidas en sus tarjetas.", "No piece has that many repeated sales on its cards.") };
+  }
+  // 16 · Compras: la mayor y la última (rondas 160 y 170).
+  if (/(compra mas grande|compra mayor|biggest purchase|largest purchase|mas caro.*compre|most expensive.*bought)/.test(q)) {
+    const rows = pieces.filter((p) => p.costCents > 0).map((p) => ({ p, v: costT(p) })).sort((a, b) => b.v - a.v);
+    if (rows.length) return { family: "capital", text: `${rows[0].p.name}: ${money(rows[0].v)} (${money(rows[0].p.costCents)} × ${rows[0].p.qty}).` };
+  }
+  if (/(ultimo que compre|ultima compra|last (thing )?(i )?bought|latest purchase)/.test(q)) {
+    const rows = pieces.filter((p) => p.receivedOn).sort((a, b) => (a.receivedOn < b.receivedOn ? 1 : -1));
+    if (rows.length) { const p = rows[0]; return { family: "existencias", text: `${p.name}: ${L("llegó el", "arrived on")} ${longDay(p.receivedOn, lang)}, ${L("costo", "cost")} ${money(p.costCents)}.` }; }
+  }
+  // 17 · Ganancia que viene a precio pedido (rondas 149 y 150).
+  if (/(si vendo todo|vendo todo a lo que pido|cuanto junto si vendo|voy a ganar|ganaria si|ganare si|would i make if|will i earn if|sell everything at)/.test(q)) {
+    const priced = onHand.filter((p) => p.askCents > 0);
+    const askSum = priced.reduce((a, p) => a + p.askCents * p.qty, 0);
+    const prof = priced.reduce((a, p) => a + (p.askCents - p.costCents) * p.qty, 0);
+    const noAsk = onHand.filter((p) => !(p.askCents > 0));
+    return { family: "ganancia", text: `${L("Si vendes todo a lo que pides", "If you sell everything at your asking prices")}: ${L("juntas", "you take in")} ${money(askSum)}, ${L("ganancia", "profit")} ${money(prof)}${noAsk.length ? ` (${noAsk.length} ${L("tarjetas sin precio pedido quedan fuera", "cards with no asking price stay out")}: ${noAsk.map((p) => p.name).join(", ")})` : ""}.` };
+  }
+  // 18 · La talla agotada (ronda 182).
+  if (/(talla.*(acabo|agotad)|out of.*size|no me queda.*talla|size.*sold out)/.test(q)) {
+    const soldSizes = new Set(sold.map((p) => p.sizeLabel || p.usSize).filter(Boolean));
+    const handSizes = new Set(onHand.map((p) => p.sizeLabel || p.usSize).filter(Boolean));
+    const gone = [...soldSizes].filter((s) => !handSizes.has(s));
+    return { family: "tallas", text: `${L("Tallas agotadas en mano", "Sizes sold out on hand")}: ${gone.length ? gone.join(", ") : L("ninguna; toda talla vendida sigue en mano", "none; every size sold is still on hand")}.` };
+  }
+  // 19 · Ventas incompletas (ronda 201).
+  if (/(incomplet)/.test(q) && /(venta|sale|vend)/.test(q)) {
+    const rows = sold.map((p) => { const miss = []; if (p.saleCents == null) miss.push(L("precio de venta", "sale price")); if (!p.clientName) miss.push(L("cliente", "client")); if (!p.channel) miss.push(L("canal", "channel")); if (!p.soldOn) miss.push(L("fecha de venta", "sale date")); if (!(p.costCents > 0)) miss.push(L("costo", "cost")); return { p, miss }; }).filter((r) => r.miss.length);
+    return { family: "ventas", text: `${L("Ventas incompletas", "Incomplete sales")}: ${rows.length}${rows.length ? `: ${rows.map((r) => `${r.p.name} (${L("sin", "no")} ${r.miss.join(`, ${L("sin", "no")} `)})`).join("; ")}` : ""}.` };
+  }
+  // 20 · Lo nunca vendido (clase 15, la exclusión al derecho).
+  if (/(nunca vendi|nunca se vendio|never sold|nunca ha vendido)/.test(q) && !/(archiv|archived|nota|note|dice|say)/.test(q)) {
+    const np = namedPiece();
+    if (np.length) { const p = np[0]; const was = p.status === "sold" || p.wasSold; return { family: "ventas", text: `${p.name}: ${was ? L("sí se vendió alguna vez", "yes, it did sell at some point") : L("nunca se ha vendido", "it has never sold")}.` }; }
+    const rows = pieces.filter((p) => !(p.status === "sold" || p.wasSold));
+    return { family: "ventas", text: `${L("Nunca vendidas", "Never sold")}: ${rows.length} ${L("tarjetas", "cards")}${rows.length ? `: ${rows.map((p) => p.name).join(", ")}` : ""}.` };
+  }
+  return null;
+}
 function answerLogicRaw({ pieces, ads, state, texts, docs, question, lang, today: todayRaw }) {
     const readers = { parseLooseText };
     const today = typeof todayRaw === "string" ? todayRaw : isoOf(todayRaw.getTime());
@@ -3420,6 +3657,13 @@ function answerLogicRaw({ pieces, ads, state, texts, docs, question, lang, today
     // misma, preguntada, es capacidades.
     const frontierDoor = l20Door(q, lang);
     if (frontierDoor) return frontierDoor;
+    // (a21) L21 · Lecturas derivadas (cura 2026-12-12): la cuenta
+    // que la casa guardaba en dos términos y nunca hacía. Va antes
+    // de las puertas de reparto y dinero porque sus marcos nombran
+    // la cuenta exacta («margen por marca», «costo por día») que
+    // esas puertas contestaban con otra medida.
+    const derived = derivedDoor(pieces, ads, q, lang, today);
+    if (derived) return derived;
     // (a10) L10 · Anuncios: el registro de anuncios manda sobre
     // cualquier marco que lo nombre de pasada.
     const adsDoor = l10Door(pieces, ads, q, lang);
